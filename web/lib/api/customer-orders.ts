@@ -1,0 +1,42 @@
+export type CustomerOrderListItem = {
+  id: string; orderNumber: string; createdAtUtc: string; status: string; statusLabel: string;
+  fulfilmentType: "pickup" | "delivery"; branchName: string; requestedDate: string;
+  grandTotal: number; balanceDue: number; paymentStatus: string; itemCount: number; thumbnailUrl?: string | null;
+  availableActions: string[];
+};
+export type CustomerDashboard = { customerName: string; activeOrders: number; upcomingOrders: number; outstandingBalance: number; recentOrders: CustomerOrderListItem[] };
+export type CustomerTransaction = { id: string; type: string; status: string; reference: string; amount: number; currency: string; atUtc: string; orderId?: string | null; orderNumber?: string | null; description: string };
+export type CustomerTransactions = { items: CustomerTransaction[]; page: number; pageSize: number; totalCount: number; totalPages: number };
+export type CustomerSpecialDate = { id: string; label: string; date: string; isAnnual: boolean; reminderDaysBefore: number };
+export type CustomerWallet = { customerId: string; balance: number; currency: string; enabled: boolean };
+export type CustomerPaymentAction = {
+  method: string;
+  gateway?: { paymentId: string; reference: string; provider: string; amount: number; currency: string; status: string; paymentUrl?: string | null } | null;
+  payment?: { id: string; amount: number; currency: string; method: string; provider: string; reference: string; status: string; proofUrl?: string | null } | null;
+  bankTransfer?: { orderId: string; orderNumber: string; amountDue: number; minimumPayment: number; currency: string; accounts: Array<{ bankName: string; accountName: string; accountNumber: string; instructions?: string | null }> } | null;
+  wallet?: CustomerWallet | null;
+};
+export type CustomerOrderDocuments = { invoice?: { invoiceNumber: string; orderNumber: string; subtotal: number; discountTotal: number; couponCode: string | null; deliveryFee: number; taxTotal: number; grandTotal: number; currency: string; issuedAtUtc: string } | null; receipts: Array<{ receiptNumber: string; orderNumber: string; customerName: string; amount: number; currency: string; method: string; reference: string; issuedAtUtc: string }> };
+export type CustomerProfile = { customerId: string; name: string; email?: string | null; phone?: string | null; emailVerified: boolean; phoneVerified: boolean; pendingEmail?: string | null; pendingPhone?: string | null; marketingConsent: boolean; twoFactorEnabled: boolean; developmentCode?: string | null };
+export type CustomerAddress = { id: string; label: string; recipientName: string; phone: string; addressLine: string; locality?: string | null; city: string; state?: string | null; postalCode?: string | null; deliveryInstructions?: string | null; deliveryZoneId?: string | null; isDefault: boolean };
+export type CustomerPreferences = { emailEnabled: boolean; smsEnabled: boolean; whatsAppEnabled: boolean; inAppEnabled: boolean; marketingEnabled: boolean };
+export type CustomerReview = { id: string; orderId: string; productId?: string | null; rating: number; title?: string | null; comment: string; status: string; staffResponse?: string | null; createdAtUtc: string };
+export type CustomerSupportTicket = { id: string; ticketNumber: string; orderId?: string | null; subject: string; customerName?: string | null; orderNumber?: string | null; status: string; priority: string; createdAtUtc: string; slaDueAtUtc?: string | null; assignedToUserId?: string | null; resolvedAtUtc?: string | null; resolutionType?: string | null; resolutionNote?: string | null; issueType?: string | null; issueDescription?: string | null; issuePhotos: string[]; messages: Array<{ id: string; isStaffMessage: boolean; isInternal: boolean; message: string; attachmentUrl?: string | null; createdAtUtc: string }> };
+export type CustomerNotification = { id: string; eventKey: string; title: string; body: string; linkUrl?: string | null; createdAtUtc: string; readAtUtc?: string | null };
+export type HubTenant = { tenantId: string; tenantName: string; logoUrl?: string | null; host: string; joinedAt: string; activeOrderCount: number };
+export type HubAccount = { fullName: string; email?: string | null; phone?: string | null; emailVerifiedAt?: string | null; phoneVerifiedAt?: string | null; twoFactorEnabled: boolean };
+export type CustomerOrderList = { items: CustomerOrderListItem[]; page: number; pageSize: number; totalCount: number; totalPages: number };
+export type CustomerOrderDetail = {
+  id: string; orderNumber: string; createdAtUtc: string; status: string; statusLabel: string; paymentStatus: string;
+  fulfilmentType: "pickup" | "delivery"; branchName: string; branchAddress?: string | null; branchPhone?: string | null;
+  pickupCode?: string | null; riderName?: string | null; riderPhone?: string | null; riderEta?: string | null;
+  deliveryAddress?: string | null; requestedDate: string; slotStartsAt: string; slotEndsAt: string;
+  subtotal: number; discountTotal: number; deliveryFee: number; taxTotal: number; grandTotal: number; amountPaid: number; balanceDue: number;
+  items: Array<{ id: string; productId: string; name: string; quantity: number; unitPrice: number; lineTotal: number; messageOnCake?: string | null; options: string[]; addOns: string[]; attachments: string[] }>;
+  timeline: Array<{ status: string; label: string; atUtc: string; note?: string | null }>;
+  payments: Array<{ id: string; amount: number; currency: string; method: string; provider: string; reference: string; status: string; proofUrl?: string | null; initiatedAtUtc: string; confirmedAtUtc?: string | null }>;
+  availableActions: string[];
+};
+export type CustomerCancellationQuote = { orderId: string; orderNumber: string; amountPaid: number; refundAmount: number; feeAmount: number; destination: string; policy: string };
+export type CustomerOrderActionResponse = { orderId: string; orderNumber: string; status: string; requestStatus: string; refundRecordId?: string | null; refundAmount?: number | null };
+export type PublicOrderTracking = { orderNumber: string; status: string; statusLabel: string; lastUpdatedAtUtc: string };

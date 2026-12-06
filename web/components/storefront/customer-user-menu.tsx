@@ -1,0 +1,8 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { hubClient } from "@/lib/api/storefront-client";
+
+export function CustomerUserMenu(){const [signedIn,setSignedIn]=useState(false);const [multiple,setMultiple]=useState(false);const [open,setOpen]=useState(false);const router=useRouter();useEffect(()=>{fetch("/api/auth/customer/session",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>setSignedIn(Boolean(x?.authenticated??x?.signedIn))).catch(()=>setSignedIn(false));},[]);useEffect(()=>{if(signedIn)hubClient.tenants().then(x=>setMultiple(x.length>1)).catch(()=>setMultiple(false));},[signedIn]);async function signOut(){try{await fetch("/api/auth/customer/logout",{method:"POST"});}finally{setSignedIn(false);router.push("/");router.refresh();}}if(!signedIn)return <Link href="/login">Sign in</Link>;return <div className="relative"><button aria-expanded={open} onClick={()=>setOpen(!open)} className="min-h-9 rounded-md border px-3">My account⌄</button>{open&&<nav aria-label="Customer menu" className="absolute right-0 z-40 mt-2 grid min-w-48 rounded-lg border bg-card p-2 shadow-lg"><Link className="rounded px-3 py-2 hover:bg-muted" href="/account">My account</Link><Link className="rounded px-3 py-2 hover:bg-muted" href="/account/orders">Orders</Link><Link className="rounded px-3 py-2 hover:bg-muted" href="/account/transactions">Transactions</Link>{multiple&&<Link className="rounded px-3 py-2 hover:bg-muted" href="/hub">My Cake Shops</Link>}<button className="rounded px-3 py-2 text-left hover:bg-muted" onClick={()=>void signOut()}>Sign out</button></nav>}</div>}

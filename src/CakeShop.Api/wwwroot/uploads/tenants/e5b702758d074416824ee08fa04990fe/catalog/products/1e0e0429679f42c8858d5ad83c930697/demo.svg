@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="XYZ Cookies and cream Cupcake Box">
+  <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#F7E8E5"/><stop offset="1" stop-color="#fffaf5"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#bg)"/><ellipse cx="400" cy="470" rx="245" ry="40" fill="#573a35" opacity=".12"/>
+  <path d="M220 365h360l-34 105H254z" fill="#8B2942"/><path d="M245 310h310l25 60H220z" fill="#fff4dc"/>
+  <path d="M285 300c0-65 51-116 115-116s115 51 115 116" fill="none" stroke="#8B2942" stroke-width="23" stroke-linecap="round"/>
+  <circle cx="330" cy="320" r="12" fill="#d59163"/><circle cx="400" cy="305" r="13" fill="#bd4763"/><circle cx="468" cy="325" r="11" fill="#d59163"/>
+  <text x="400" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="27" fill="#8B2942">XYZ Cookies and cream Cupcake Box</text>
+</svg>

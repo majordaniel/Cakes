@@ -1,0 +1,61 @@
+Read cake-system-build-prompt.md to get the context of the whole system we are about to build, 
+---------------------------------------------------------------------------
+also write a STATUS.md file and keep updating the files on the status of the Implementations as time goes on, update the file with what has been done and which phase the implementation is.
+------------------------------------------------------------------------
+
+for each of the slices so far to this point
+1. Run dotnet build -warnaserror, dotnet test, and npm run lint && npm test.
+2.  Review this slice against docs/spec/07-definition-of-done.md and AGENTS.md. List gaps only.
+3. fix all the gaps
+---------------------------------------------------------------------------------------
+connect the app to the local docker mssql server DB on docker
+update the appsettings.json with the connection strings and other appsettings parameter values for visibility
+
+create 2 test tenants with their suitable domains as subdomains(xyz.locahost, abc.locahost) to the master tenant (localhost), the master domain will be for the master tenant which is to be managed by the Super admin role which is incharge of functionlities like creating new tenants and etc.
+
+The master tenant domain landing page should basically be a login page that directs the superadmin to a dashboard with the other naviagation menus, the tenants landing page should be an e-commerce shopfront showing the categories and products
+
+for each of these test tenants create test users across all roles if none exists then update the credentials accordingly on the testcredentials.md
+create test categories, products per categories and other test parameters, such that the landing page of each of these test tenants (xyz.locahost, abc.locahost) should show the shopfront listing all products per tenant, the test users across all roles in each tenant should be able to log in to their various modules on the app and carry out all the listed functionalities according to the user story. 
+
+update all the other .md documents to capture this instruction of works.
+
+run the app both frontend and backend(swagger page) and open up the 2 test tenants homepage/storefront and also the master tenant
+
+
+--------------------------------------------------------------------------
+
+
+what are the phase 4b prompts to use for the Implementations, let the system check all the phases and confirm the requirements are Implemented before moving to the new phase slices. if there is any gap, the system should fix all the gaps and errors and ensure the frontend and backend are properly running locally across all the users roles 
+
+
+-------------------------------------------------------------------------------
+
+
+what are the phase 5 prompts to use to start and Implement Phase 5 with phase-5-inventory-promotions-cms.md
+-------------------------------------------------------------------------------------------
+
+start up the app on what is being done so far, front end (master tenants and other 2 test tenants) in different URLs, also start the API swagger page, I want to be able to log in using the various roles test credentials and carry out QA tests, hence I will be running the app in test mode, so all data flows must be functional, I will continue implementing the other phases later on.
+
+------------------------------------------------------------------------------------------
+run with ultimate speed, resume the Phase 4b coverage run, do a full playwright run and ensure no failures, if there are failures, fix the issues, the next prompt will be to run the app front end and backend across all roles. after running and everything is fine, return the percentage perfection of the system base on from phase 1 to phase 4b according to the specifications on the SPEC.md and also the PRD.md, 
+
+-----------------------------------------------------------------------------------------
+the landing page of each tenant should be the shop front, then ensure the test images and contents are showing, ensure the credentials in the TESTCREDENTIALS.md as expected for test can login successfully into their various hosts as on the TESTCREDENTIALS.md document across all roles.  run/start up the app end to end after this update, fix any start up issues.
+
+------------------------------------------
+following the design pattern in the sample UI design here 
+DOCS/DESIGN/STICT-IMPORT/screen_storefront.png
+enhance the UI UX of the store front front end, the png is a sample UI design, also check all the front end Implementations so far and follow such design pattern to enhance all the frontend look and feel across all the pages of the application roles modules maintain all functionalities implemented so far. this is strictly UI enhancement, 
+
+the landing page of each tenant should be the shop front, then ensure the test images and contents are showing, ensure the credentials in the TESTCREDENTIALS.md as expected for test can login successfully into their various hosts as on the TESTCREDENTIALS.md document across all roles.  run/start up the app end to end after this update, fix any start up issues.
+
+---------------------------------------------------------------------------------------
+
+draft the list of command I can paste on my agent workspace to start up the app end to end for testing. so whenever I run those lists of command the app comes up and I can login across roles end to end.
+
+----------------------------------------
+check all those items seeded and confirm I can also perform the necessary CRUD and management of my own real data on the App when I want to test.
+
+----------------------------------
+

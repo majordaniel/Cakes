@@ -1,0 +1,10 @@
+- The design screen_storefront.png is the sample design pattern to adopt all through in the frontend.
+- The PNG is the visual source of truth. docs/design/stitch-import/design.md describes it for all the screens across modules. The HTML is only a reference for layout, spacing and class ideas.
+- Never copy the HTML wholesale. Rebuild with our stack: Next.js App Router, TypeScript, Tailwind, shadcn/ui, TanStack Query.
+- Do not change behaviour: API calls, hooks, validation, auth, tenant resolution, routes, availableActions from the server.
+- Colours, fonts, radius and shadows go in theme tokens (CSS variables per tenant), never hard-coded hex in components. Tenant branding must still override them (XYZ raspberry, ABC green).
+- Reuse existing components first. Create a new shared component only when 2+ screens need it.
+- No carousel or hero banner on the storefront.
+- Keep every state: loading, empty, error, disabled-with-reason.
+- Responsive: match the desktop and mobile designs. Accessibility: AA contrast, 44px targets, visible focus.
+- Replace sample data with real data. Never ship placeholder text, lorem ipsum or stock image URLs from the HTML.

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CakeShop.Api/CakeShop.Api.csproj" />
+    <Project Path="src/CakeShop.Application/CakeShop.Application.csproj" />
+    <Project Path="src/CakeShop.Domain/CakeShop.Domain.csproj" />
+    <Project Path="src/CakeShop.Infrastructure/CakeShop.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CakeShop.IntegrationTests/CakeShop.IntegrationTests.csproj" />
+    <Project Path="tests/CakeShop.UnitTests/CakeShop.UnitTests.csproj" />
+  </Folder>
+</Solution>

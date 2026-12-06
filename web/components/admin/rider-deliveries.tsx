@@ -1,0 +1,33 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { adminApi, ApiError } from "@/lib/api/admin";
+import type { RiderDelivery } from "@/lib/api/admin-types";
+import { DataState, Notice, buttonClass, inputClass, secondaryButtonClass } from "@/components/admin/data-state";
+
+const today = () => new Date().toISOString().slice(0, 10);
+const readable = (value: string) => value.replace(/([a-z])([A-Z])/g, "$1 $2");
+
+export function RiderDeliveries() {
+  const [date, setDate] = useState(today()); const [deliveries, setDeliveries] = useState<RiderDelivery[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
+  const [otpByDelivery, setOtpByDelivery] = useState<Record<string, string>>({}); const [photoByDelivery, setPhotoByDelivery] = useState<Record<string, File | null>>({});
+  const [failReason, setFailReason] = useState<Record<string, string>>({}); const [busyId, setBusyId] = useState<string | null>(null); const [notice, setNotice] = useState<{ text: string; kind: "success" | "error" } | null>(null);
+  const load = useCallback(async () => { setLoading(true); setError(null); try { const page = await adminApi.riderDeliveries(date); setDeliveries(page.items ?? []); } catch (cause) { setError(cause instanceof ApiError ? cause.message : "Could not load your deliveries."); } finally { setLoading(false); } }, [date]);
+  useEffect(() => { const timer = setTimeout(() => void load(), 0); return () => clearTimeout(timer); }, [load]);
+  const action = async (delivery: RiderDelivery, run: () => Promise<unknown>, success: string) => { setBusyId(delivery.deliveryId); setNotice(null); try { await run(); await load(); setNotice({ text: success, kind: "success" }); } catch (cause) { setNotice({ text: cause instanceof Error ? cause.message : "Delivery update failed.", kind: "error" }); } finally { setBusyId(null); } };
+  const markDelivered = (delivery: RiderDelivery) => {
+    const otp = otpByDelivery[delivery.deliveryId]?.trim(); const photo = photoByDelivery[delivery.deliveryId];
+    if (!otp && !photo) { setNotice({ text: "Enter the customer OTP or attach a delivery photo.", kind: "error" }); return; }
+    void action(delivery, async () => { const photoUrl = !otp && photo ? (await adminApi.uploadRiderProofPhoto(delivery.deliveryId, photo)).photoUrl : null; await adminApi.deliverRiderDelivery(delivery.deliveryId, { otp: otp || null, photoUrl }); }, "Delivery marked delivered with proof.");
+  };
+  return <section className="mx-auto grid max-w-3xl gap-5"><header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur"><div><p className="text-xs text-muted-foreground">Rider route</p><h1 className="text-xl font-semibold">My deliveries</h1></div><input aria-label="Delivery date" type="date" className={inputClass} value={date} onChange={event => setDate(event.target.value)} /></header>
+    {notice && <Notice message={notice.text} kind={notice.kind} />}
+    <DataState loading={loading} error={error} empty={!loading && deliveries.length === 0} emptyTitle="No deliveries assigned for this date"><div className="grid gap-4">{deliveries.map(delivery => <article key={delivery.deliveryId} className="grid gap-4 rounded-2xl border bg-card p-4 shadow-sm"><header className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">{delivery.orderNumber}</h2><p className="text-sm text-muted-foreground">{delivery.zoneName ?? delivery.branchName}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{readable(delivery.deliveryStatus)}</span></header>
+      <div className="grid gap-1 rounded-lg bg-muted/40 p-3"><strong>{delivery.customerName ?? "Customer"}</strong><a className="text-primary underline" href={delivery.customerPhone ? `tel:${delivery.customerPhone}` : undefined}>{delivery.customerPhone ?? "No phone number"}</a><p className="text-sm">{delivery.deliveryAddress ?? "No address supplied"}</p></div>
+      <div><p className="text-sm font-medium">Order items</p><ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">{delivery.items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>{delivery.notes && <p className="mt-2 text-sm"><strong>Notes:</strong> {delivery.notes}</p>}</div>
+      <p className="text-sm text-muted-foreground">Scheduled {new Date(delivery.scheduledAtUtc).toLocaleString()} · ETA {new Date(delivery.etaAtUtc).toLocaleString()}</p>
+      {(delivery.deliveryStatus === "Assigned" || delivery.deliveryStatus === "Rescheduled") && <button disabled={busyId === delivery.deliveryId} className={buttonClass} onClick={() => void action(delivery, () => adminApi.startRiderDelivery(delivery.deliveryId), "Delivery started. Customer status updated.")}>Start route · mark Out for Delivery</button>}
+      {delivery.deliveryStatus === "OutForDelivery" && <div className="grid gap-3 border-t pt-4"><label className="grid gap-1 text-sm font-medium">Customer OTP<input inputMode="numeric" autoComplete="one-time-code" className={inputClass} value={otpByDelivery[delivery.deliveryId] ?? ""} onChange={event => setOtpByDelivery(current => ({ ...current, [delivery.deliveryId]: event.target.value }))} placeholder="Enter pickup / delivery code" /></label><label className="grid gap-1 text-sm font-medium">Or take / attach proof photo<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className={inputClass} onChange={event => setPhotoByDelivery(current => ({ ...current, [delivery.deliveryId]: event.target.files?.[0] ?? null }))} /></label>{photoByDelivery[delivery.deliveryId] && <p className="text-xs text-muted-foreground">Photo selected: {photoByDelivery[delivery.deliveryId]?.name}</p>}<button disabled={busyId === delivery.deliveryId} className={buttonClass} onClick={() => markDelivered(delivery)}>Mark delivered</button><details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Report failed delivery</summary><div className="mt-3 grid gap-2"><label className="grid gap-1 text-sm">Reason<textarea className={inputClass} rows={2} value={failReason[delivery.deliveryId] ?? ""} onChange={event => setFailReason(current => ({ ...current, [delivery.deliveryId]: event.target.value }))} /></label><button disabled={busyId === delivery.deliveryId || !failReason[delivery.deliveryId]?.trim()} className={secondaryButtonClass} onClick={() => void action(delivery, () => adminApi.failRiderDelivery(delivery.deliveryId, failReason[delivery.deliveryId]), "Failure recorded. Dispatch will reschedule.")}>Record failure</button></div></details></div>}
+    </article>)}</div></DataState>
+  </section>;
+}

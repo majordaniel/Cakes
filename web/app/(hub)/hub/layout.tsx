@@ -1,0 +1,3 @@
+import type { ReactNode } from "react";
+
+export default function HubLayout({ children }: { children: ReactNode }) { return <div className="min-h-screen bg-background"><header className="border-b border-border bg-card"><div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center gap-3 px-5 sm:px-8"><span className="grid h-10 w-10 place-items-center rounded-xl bg-secondary font-serif text-lg text-primary">C</span><div><p className="font-serif text-lg font-semibold">My Cake Shops</p><p className="text-xs text-muted-foreground">Your cake-shop account hub</p></div></div></header>{children}</div>; }

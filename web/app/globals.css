@@ -1,0 +1,210 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+.cms-rich-content { color: var(--foreground); line-height: 1.8; overflow-wrap: anywhere; }
+.cms-rich-content p { margin-block: 1rem; }
+.cms-rich-content h2, .cms-rich-content h3, .cms-rich-content h4 { margin-block: 1.5rem .5rem; font-family: var(--font-store-heading); font-weight: 650; line-height: 1.25; }
+.cms-rich-content h2 { font-size: 1.65rem; }
+.cms-rich-content h3 { font-size: 1.35rem; }
+.cms-rich-content h4 { font-size: 1.15rem; }
+.cms-rich-content ul, .cms-rich-content ol { margin-block: 1rem; padding-inline-start: 1.5rem; }
+.cms-rich-content ul { list-style: disc; }
+.cms-rich-content ol { list-style: decimal; }
+.cms-rich-content li { margin-block: .35rem; }
+.cms-rich-content blockquote { border-inline-start: 3px solid var(--primary); margin-block: 1rem; padding-inline-start: 1rem; color: var(--muted-foreground); }
+.cms-rich-content a { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --brand-primary-default: #b83a5e;
+  --brand-secondary-default: #fbe9ee;
+  --background: #fff8f6;
+  --foreground: #271814;
+  --card: #fffdfc;
+  --card-foreground: #271814;
+  --primary: #b83a5e;
+  --primary-foreground: #ffffff;
+  --primary-hover: #8e2543;
+  --secondary: #fbe9ee;
+  --secondary-foreground: #574145;
+  --muted: #f7eeeb;
+  --muted-foreground: #705c58;
+  --accent: #f6e4e4;
+  --accent-foreground: #3b2a26;
+  --border: #f2ddd8;
+  --input: #ddbfc3;
+  --ring: #b83a5e;
+  --surface-container: #fff0ed;
+  --surface-container-high: #ffe2db;
+  --tertiary: #896200;
+  --radius: 0.75rem;
+  --shadow-soft: 0 4px 20px -2px rgb(59 42 38 / 6%);
+  --shadow-lifted: 0 12px 28px -4px rgb(59 42 38 / 12%);
+  --font-store-heading: var(--font-playfair-display), Georgia, serif;
+  --font-store-body: var(--font-geist-sans), sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-store-body, var(--font-geist-sans));
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-store-body, var(--font-geist-sans));
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-store-heading, var(--font-geist-sans));
+  color: var(--foreground);
+  letter-spacing: -0.025em;
+}
+
+::selection { color: var(--primary-foreground); background: var(--primary); }
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--border);
+  border-radius: 0.75rem;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  outline-offset: 1px;
+}
+
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--primary); }
+
+button, a { -webkit-tap-highlight-color: transparent; }
+
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.app-surface {
+  border-color: var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+article.rounded-xl.bg-card,
+article.rounded-2xl.bg-card,
+section.rounded-xl.bg-card,
+section.rounded-2xl.bg-card {
+  border-color: var(--border);
+  box-shadow: var(--shadow-soft);
+}
+
+table thead { background: var(--surface-container); color: var(--foreground); }
+table th { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+table tbody tr { border-color: var(--border); }
+table tbody tr:hover { background: color-mix(in srgb, var(--secondary) 42%, transparent); }
+
+.admin-sidebar { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.product-card { box-shadow: var(--shadow-soft); }
+.product-card:hover { box-shadow: var(--shadow-lifted); }
+
+.cake-placeholder {
+  background: radial-gradient(circle at 35% 25%, var(--card), transparent 45%), linear-gradient(135deg, var(--surface-container), var(--surface-container-high));
+  color: var(--primary);
+}
+
+.editorial-eyebrow {
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a, button, [role="button"] { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+}
+
+.printable-slip {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 8mm;
+  }
+
+  @page thermal-slip {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+
+  body[data-print-target] * {
+    visibility: hidden !important;
+  }
+
+  body[data-print-target="bake-sheet"] .printable-bake-sheet,
+  body[data-print-target="bake-sheet"] .printable-bake-sheet * {
+    visibility: visible !important;
+  }
+
+  body[data-print-target="bake-sheet"] .printable-bake-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+  }
+
+  body[data-print-target="slip"] .printable-slip,
+  body[data-print-target="slip"] .printable-slip * {
+    visibility: visible !important;
+  }
+
+  body[data-print-target="slip"] .printable-slip {
+    display: block !important;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+    color: #000;
+    background: #fff;
+    font: 10pt/1.35 Arial, sans-serif;
+  }
+
+  body[data-print-target="slip"] .slip-thermal {
+    page: thermal-slip;
+    width: 72mm;
+    font-size: 9pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

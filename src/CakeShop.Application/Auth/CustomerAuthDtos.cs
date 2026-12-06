@@ -1,0 +1,20 @@
+namespace CakeShop.Application.Auth;
+
+public sealed record CustomerRegisterRequest(string? Email, string? Phone, string Password, string FullName, bool MarketingConsent = false);
+public sealed record CustomerLoginRequest(string Identifier, string? Password, string? OtpCode);
+public sealed record CustomerOtpRequest(string Identifier, string Purpose);
+public sealed record CustomerVerifyRequest(string Identifier, string Code);
+public sealed record CustomerRefreshRequest(string RefreshToken);
+public sealed record CustomerLogoutRequest(string RefreshToken);
+public sealed record CustomerForgotPasswordRequest(string Identifier);
+public sealed record CustomerResetPasswordRequest(string Identifier, string Code, string NewPassword);
+public sealed record CustomerJoinRequest(string Identifier, string Password, bool AcceptTerms, bool MarketingConsent);
+public sealed record CustomerSsoExchangeRequest(string Code, bool AcceptTerms = false, bool MarketingConsent = false);
+public sealed record CustomerSsoCodeRequest(Guid TenantId);
+public sealed record CustomerAuthResponse(string AccessToken, string RefreshToken, DateTime AccessTokenExpiresAt, Guid CustomerId);
+public sealed record CustomerIdentityResponse(string Message, string? DevelopmentCode = null);
+public sealed record CustomerHubTenantResponse(Guid TenantId, string TenantName, string? LogoUrl, string Host, DateTime JoinedAt, int ActiveOrderCount = 0);
+public sealed record CustomerSsoCodeResponse(string Code, DateTime ExpiresAt, string? RedirectUrl = null);
+public sealed record HubAccountResponse(string FullName, string? Email, string? Phone, DateTime? EmailVerifiedAt, DateTime? PhoneVerifiedAt, bool TwoFactorEnabled);
+public sealed record HubAccountUpdateRequest(string FullName, string? Email, string? Phone, string? NewPassword, bool? TwoFactorEnabled);
+public sealed record HubContactCodeRequest(string Code);

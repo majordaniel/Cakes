@@ -1,0 +1,222 @@
+@baseUrl = https://localhost:7001/api/v1
+@token = {{staff_access_token}}
+@branchId = {{branch_id}}
+@categoryId = {{expense_category_id}}
+@expenseId = {{expense_id}}
+@cashUpId = {{cash_up_id}}
+@financePeriodId = {{finance_period_id}}
+@statementLineId = {{statement_line_id}}
+@matchTargetId = {{payment_or_ledger_entry_id}}
+
+### List expense categories
+GET {{baseUrl}}/admin/expenses/categories
+Authorization: Bearer {{token}}
+
+### Create an expense category
+POST {{baseUrl}}/admin/expenses/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ingredients",
+  "code": "ingredients",
+  "description": "Baking ingredients and fillings",
+  "isActive": true
+}
+
+### Update an expense category
+PUT {{baseUrl}}/admin/expenses/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ingredients",
+  "code": "ingredients",
+  "description": "Baking ingredients and fillings",
+  "isActive": true
+}
+
+### Read the expense approval limit
+GET {{baseUrl}}/admin/expenses/approval-limit
+Authorization: Bearer {{token}}
+
+### Update the expense approval limit
+PUT {{baseUrl}}/admin/expenses/approval-limit
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 100000 }
+
+### List expenses
+GET {{baseUrl}}/admin/expenses?branchId={{branchId}}&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### Get an expense
+GET {{baseUrl}}/admin/expenses/{{expenseId}}
+Authorization: Bearer {{token}}
+
+### Create an expense
+POST {{baseUrl}}/admin/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "expenseCategoryId": "{{categoryId}}",
+  "amount": 24500,
+  "expenseDate": "2026-11-15",
+  "vendor": "Lagos Baking Supplies",
+  "description": "Flour and butter",
+  "paidFrom": "Cash"
+}
+
+### Upload an expense receipt (PDF/JPEG/PNG, up to 10 MB)
+POST {{baseUrl}}/admin/expenses/{{expenseId}}/receipt
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=expenseReceiptBoundary
+
+--expenseReceiptBoundary
+Content-Disposition: form-data; name="file"; filename="receipt.pdf"
+Content-Type: application/pdf
+
+< ./samples/receipt.pdf
+--expenseReceiptBoundary--
+
+### Approve a pending expense
+POST {{baseUrl}}/admin/expenses/{{expenseId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "note": "Receipt verified" }
+
+### Reject a pending expense
+POST {{baseUrl}}/admin/expenses/{{expenseId}}/reject
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "note": "Receipt does not match the submitted amount" }
+
+### List daily cash-ups
+GET {{baseUrl}}/admin/cash-ups?branchId={{branchId}}&from=2026-11-15&to=2026-11-15
+Authorization: Bearer {{token}}
+
+### Get a cash-up
+GET {{baseUrl}}/admin/cash-ups/{{cashUpId}}
+Authorization: Bearer {{token}}
+
+### Close a cash-up for a branch business day
+POST {{baseUrl}}/admin/cash-ups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "businessDate": "2026-11-15",
+  "countedAmount": 73500
+}
+
+### Read the cash-up variance threshold
+GET {{baseUrl}}/admin/cash-ups/variance-threshold
+Authorization: Bearer {{token}}
+
+### Change the cash-up variance threshold
+PUT {{baseUrl}}/admin/cash-ups/variance-threshold
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 5000 }
+
+### Approve an above-threshold variance
+POST {{baseUrl}}/admin/cash-ups/{{cashUpId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "note": "Till count reconciled with branch supervisor" }
+
+### Import a bank statement CSV (date, amount, reference, description headers)
+POST {{baseUrl}}/admin/reconciliation/imports
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=statementBoundary
+
+--statementBoundary
+Content-Disposition: form-data; name="kind"
+
+Bank
+--statementBoundary
+Content-Disposition: form-data; name="file"; filename="bank-statement.csv"
+Content-Type: text/csv
+
+date,amount,reference,description
+2026-11-15,73500.00,TRF-1001,Customer transfers
+--statementBoundary--
+
+### Import a gateway settlement CSV with kind Gateway
+POST {{baseUrl}}/admin/reconciliation/imports
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=gatewayStatementBoundary
+
+--gatewayStatementBoundary
+Content-Disposition: form-data; name="kind"
+
+Gateway
+--gatewayStatementBoundary
+Content-Disposition: form-data; name="file"; filename="gateway-settlement.csv"
+Content-Type: text/csv
+
+date,amount,reference,description
+2026-11-15,25800.00,SETTLEMENT-1,Paystack settlement
+--gatewayStatementBoundary--
+
+### List unmatched statement lines
+GET {{baseUrl}}/admin/reconciliation?status=Unmatched&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### Suggest payment or gateway-clearing matches
+GET {{baseUrl}}/admin/reconciliation/{{statementLineId}}/suggestions
+Authorization: Bearer {{token}}
+
+### Confirm a suggested match
+POST {{baseUrl}}/admin/reconciliation/{{statementLineId}}/match
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "targetId": "{{matchTargetId}}" }
+
+### Unmatch a statement line
+DELETE {{baseUrl}}/admin/reconciliation/{{statementLineId}}/match
+Authorization: Bearer {{token}}
+
+### Tax summary, tax CSV, and tax Excel
+GET {{baseUrl}}/admin/reports/finance/tax?from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{token}}
+
+GET {{baseUrl}}/admin/reports/finance/tax/export?from=2026-11-01&to=2026-11-30&format=csv
+Authorization: Bearer {{token}}
+
+GET {{baseUrl}}/admin/reports/finance/tax/export?from=2026-11-01&to=2026-11-30&format=xlsx
+Authorization: Bearer {{token}}
+
+### Outstanding balance list and ageing totals
+GET {{baseUrl}}/admin/reports/finance/outstanding?asOf=2026-11-30&branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+### Reconciliation CSV and Excel exports
+GET {{baseUrl}}/admin/reconciliation/export?kind=Bank&from=2026-11-01&to=2026-11-30&format=csv
+Authorization: Bearer {{token}}
+
+GET {{baseUrl}}/admin/reconciliation/export?kind=Gateway&from=2026-11-01&to=2026-11-30&format=xlsx
+Authorization: Bearer {{token}}
+
+### Close a financial period
+POST {{baseUrl}}/admin/finance-periods/close
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "startDate": "2026-11-01", "endDate": "2026-11-30" }
+
+### Reopen a locked period (Owner only; audit entry is written)
+POST {{baseUrl}}/admin/finance-periods/{{financePeriodId}}/reopen
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "reason": "Correct a bank statement import" }

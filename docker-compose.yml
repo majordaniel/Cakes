@@ -1,0 +1,79 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 18
+      start_period: 2m
+
+  api:
+    build:
+      context: .
+      dockerfile: src/CakeShop.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Urls: http://0.0.0.0:8080
+      Database__ConnectionStringName: DockerConnection
+      ConnectionStrings__DockerConnection: "Server=db,1433;Database=CakeShop;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env};Encrypt=True;TrustServerCertificate=True;"
+      ConnectionStrings__HangfireConnection: "Server=db,1433;Database=CakeShop;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env};Encrypt=True;TrustServerCertificate=True;"
+      Tenancy__InternalApiKey: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      BootstrapPlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
+      BootstrapPlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
+      DemoData__Password: ${DEMO_DATA_PASSWORD:-CakeShopLocal!2026}
+      Seeding__TestPassword: ${SEEDING_TEST_PASSWORD:-Test@12345!}
+      FileStorage__LocalPath: /app/storage
+      Availability__ReservationMinutes: ${AVAILABILITY_RESERVATION_MINUTES:-15}
+      Payments__AttemptMinutes: ${PAYMENTS__ATTEMPTMINUTES:-15}
+      Payments__CallbackUrl: ${PAYMENTS__CALLBACKURL:-}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      FLUTTERWAVE_SECRET_KEY: ${FLUTTERWAVE_SECRET_KEY:-}
+      FLUTTERWAVE_WEBHOOK_HASH: ${FLUTTERWAVE_WEBHOOK_HASH:-}
+      Notifications__Provider: ${NOTIFICATIONS_PROVIDER:-smtp}
+      Notifications__SendGrid__ApiKey: ${SENDGRID_API_KEY:-}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:-no-reply@cakeshop.local}
+      Email__FromName: ${EMAIL_FROM_NAME:-CakeShop}
+      Email__Smtp__Host: ${EMAIL_SMTP_HOST:-mailpit}
+      Email__Smtp__Port: ${EMAIL_SMTP_PORT:-1025}
+      Email__Smtp__EnableSsl: ${EMAIL_SMTP_ENABLE_SSL:-false}
+      Email__Smtp__Username: ${EMAIL_SMTP_USERNAME:-}
+      Email__Smtp__Password: ${EMAIL_SMTP_PASSWORD:-}
+    ports:
+      - "${API_PORT:-5080}:8080"
+    volumes:
+      - catalog-files:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --location /data
+    ports:
+      - "${AZURITE_BLOB_PORT:-10000}:10000"
+      - "${AZURITE_QUEUE_PORT:-10001}:10001"
+      - "${AZURITE_TABLE_PORT:-10002}:10002"
+    volumes:
+      - azurite-data:/data
+
+volumes:
+  sqlserver-data:
+  azurite-data:
+  catalog-files:
