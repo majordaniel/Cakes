@@ -1,4 +1,18 @@
 # User Story Coverage
+## Phase 5 scheduled jobs and notifications (2026-12-08)
+
+| Area | Evidence | Status |
+| --- | --- | --- |
+| E15 birthday and special-date reminders | `CustomerSpecialDateReminderJob`; existing special-date integration coverage; tenant-restoring scheduled registration | Pass |
+| E15 review requests | `ReviewRequestJob`; completed-order and notification deduplication key `review-request:{orderId}` | Pass (backend) |
+| E13 low-stock alerts | `LowStockAlertJob`; branch/owner recipient filtering and daily deduplication key | Pass (backend) |
+| E7 unpaid-order expiry | Existing `OrderExpiryJob`; tenant-restoring registration and expiry tests | Pass |
+| E7 order auto-close | `OrderAutoCloseJob`; state-machine transition, open-issue exclusion, audit/history | Pass (backend) |
+| E6 abandoned-cart reminders | `AbandonedCartReminderJob`; disabled by default and tenant settings documented | Pass (backend) |
+| E16 notification retry | Existing notification retry integration coverage plus Hangfire recurring registrations | Pass |
+| E19 restricted jobs dashboard | `/hangfire`, restricted to platform admin, `jobs.view`, or `notifications.manage`; built-in Failed jobs view | Pass (backend) |
+
+The full Playwright regression and browser walkthrough for the Hangfire dashboard require the local API/SQL Server stack to be running; no credentials or secrets were added for this operational endpoint.
 
 Updated: 2026-11-28
 
@@ -9,9 +23,9 @@ Final clean-state verification on 2026-11-28 started from `docker compose down -
 | PSA-01 | Master | CakeShop integration suite; `web/tests/platform-console.spec.ts`; `web/tests/master-tenant-lifecycle.spec.ts` | Pass |
 | PSA-02 | Master | CakeShop integration suite; `web/tests/platform-console.spec.ts`; `web/tests/master-tenant-lifecycle.spec.ts` | Pass |
 | PSA-03 | Master | CakeShop integration suite; `web/tests/platform-console.spec.ts`; `web/tests/master-tenant-lifecycle.spec.ts` | Pass |
-| PSA-04 | Master | Phase 6 scope | Not yet built |
-| PSA-05 | Master | Phase 6 scope | Not yet built |
-| PSA-06 | Master | Phase 6 scope | Not yet built |
+| PSA-04 | Master | `PlatformSecurityTests`; platform users screen; `scripts/verify-credentials.ps1` | Pass |
+| PSA-05 | Master | `PlatformSecurityTests`; impersonation screen/banner; API expiry and reason validation | Pass |
+| PSA-06 | Master | `PlatformSecurityTests`; audit-log screen/export; append-only enforcement | Pass |
 | OWN-01 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/finance-report-journeys.spec.ts` | Pass |
 | OWN-02 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/finance-report-journeys.spec.ts` | Pass |
 | OWN-03 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/finance-report-journeys.spec.ts` | Pass |
@@ -43,7 +57,7 @@ Final clean-state verification on 2026-11-28 started from `docker compose down -
 | CSA-05 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/customer-portal-journeys.spec.ts` | Pass |
 | CSA-06 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/customer-portal-journeys.spec.ts` | Pass |
 | CSA-07 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/customer-portal-journeys.spec.ts` | Pass |
-| CSA-08 | XYZ + ABC | Phase 5 scope | Not yet built |
+| CSA-08 | XYZ + ABC | `web/tests/phase5-marketing-review-walkthroughs.spec.ts` | Added; pending local-stack execution |
 | CSA-09 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/customer-portal-journeys.spec.ts` | Pass |
 | CSA-10 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/customer-portal-journeys.spec.ts` | Pass |
 | CSA-11 | XYZ + ABC | CakeShop integration suite; `web/tests/admin-workflows.spec.ts`; `web/tests/customer-portal-journeys.spec.ts` | Pass |
@@ -70,16 +84,16 @@ Final clean-state verification on 2026-11-28 started from `docker compose down -
 | RID-01 | XYZ + ABC | CakeShop integration suite; `web/tests/staff-operations.spec.ts` | Pass |
 | RID-02 | XYZ + ABC | CakeShop integration suite; `web/tests/staff-operations.spec.ts` | Pass |
 | RID-03 | XYZ + ABC | CakeShop integration suite; `web/tests/staff-operations.spec.ts` | Pass |
-| INV-01 | Phase 5 | Phase 5 scope | Not yet built |
-| INV-02 | Phase 5 | Phase 5 scope | Not yet built |
-| INV-03 | Phase 5 | Phase 5 scope | Not yet built |
-| INV-04 | Phase 5 | Phase 5 scope | Not yet built |
-| INV-05 | Phase 5 | Phase 5 scope | Not yet built |
-| MKT-01 | Phase 5 | Phase 5 scope | Not yet built |
-| MKT-02 | Phase 5 | Phase 5 scope | Not yet built |
-| MKT-03 | Phase 5 | Phase 5 scope | Not yet built |
-| MKT-04 | Phase 5 | Phase 5 scope | Not yet built |
-| MKT-05 | Phase 5 | Phase 5 scope | Not yet built |
+| INV-01 | XYZ + ABC | `web/tests/inventory-workflows.spec.ts` | Added; pending local-stack execution |
+| INV-02 | XYZ + ABC | `web/tests/inventory-workflows.spec.ts` | Added; pending local-stack execution |
+| INV-03 | XYZ + ABC | `web/tests/inventory-workflows.spec.ts` | Added; pending local-stack execution |
+| INV-04 | XYZ + ABC | `web/tests/inventory-workflows.spec.ts` | Added; pending local-stack execution |
+| INV-05 | XYZ + ABC | `web/tests/inventory-workflows.spec.ts` | Added; pending local-stack execution |
+| MKT-01 | XYZ + ABC | `web/tests/phase5-marketing-review-walkthroughs.spec.ts` | Added; pending local-stack execution |
+| MKT-02 | XYZ + ABC | `web/tests/promotions.spec.ts` | Added; pending local-stack execution |
+| MKT-03 | XYZ + ABC | `web/tests/phase5-marketing-review-walkthroughs.spec.ts` | Added; pending local-stack execution |
+| MKT-04 | XYZ + ABC | `web/tests/phase5-marketing-review-walkthroughs.spec.ts` | Added; pending local-stack execution |
+| MKT-05 | XYZ + ABC | `web/tests/phase5-marketing-review-walkthroughs.spec.ts` | Added; pending local-stack execution |
 | CUS-01 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUS-02 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUS-03 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
@@ -90,11 +104,11 @@ Final clean-state verification on 2026-11-28 started from `docker compose down -
 | CUS-06b | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUS-07 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUS-07a | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
-| CUS-08 | XYZ + ABC | Phase 5 scope | Not yet built |
+| CUS-08 | XYZ + ABC | `web/tests/promotions.spec.ts` | Added; pending local-stack execution |
 | CUS-09 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUS-10 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUS-11 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
-| CUS-12 | XYZ + ABC | Phase 5 scope | Not yet built |
+| CUS-12 | XYZ + ABC | `web/tests/customer-portal-journeys.spec.ts`; `web/tests/cross-tenant-role-walkthroughs.spec.ts` | Existing customer journey coverage; pending Phase 5 execution |
 | CUS-13 | XYZ + ABC | CakeShop integration suite; `web/tests/demo-storefronts.spec.ts`; `web/tests/checkout.spec.ts` | Pass |
 | CUD-01 | XYZ + ABC | CakeShop integration suite; `web/tests/customer-dashboard.spec.ts`; `web/tests/customer-portal-journeys.spec.ts`; `web/tests/cross-tenant-role-walkthroughs.spec.ts` | Pass |
 | CUD-02 | XYZ + ABC | CakeShop integration suite; `web/tests/customer-dashboard.spec.ts`; `web/tests/customer-portal-journeys.spec.ts`; `web/tests/cross-tenant-role-walkthroughs.spec.ts` | Pass |

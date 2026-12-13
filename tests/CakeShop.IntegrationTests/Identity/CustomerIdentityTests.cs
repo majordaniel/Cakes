@@ -211,7 +211,7 @@ public sealed class CustomerIdentityTests
     [Fact]
     public void NonTenantIdentityEntitiesAreOnTheExplicitAllowList()
     {
-        var allowList = new HashSet<Type> { typeof(CustomerAccount), typeof(CustomerLogin), typeof(CustomerOtp), typeof(HubSsoCode), typeof(Permission), typeof(Tenant) };
+        var allowList = new HashSet<Type> { typeof(CustomerAccount), typeof(CustomerLogin), typeof(CustomerOtp), typeof(HubSsoCode), typeof(Permission), typeof(Tenant), typeof(ImpersonationSession), typeof(PlatformUserInvite) };
         var identityEntities = typeof(CustomerAccount).Assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract &&
             typeof(BaseEntity).IsAssignableFrom(t) && t.Namespace == typeof(CustomerAccount).Namespace).ToList();
         var nonTenant = identityEntities.Where(t => !typeof(ITenantEntity).IsAssignableFrom(t) &&

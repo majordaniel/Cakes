@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace CakeShop.Infrastructure.Inventory;
 
-public sealed class InventoryService(AppDbContext db, BranchScope branches, ICurrentUser currentUser)
+public sealed class InventoryService(AppDbContext db, BranchScope branches, ICurrentUser currentUser, INotificationQueue? notifications = null)
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> StockLocks = new(StringComparer.Ordinal);
     private Guid? UserId => Guid.TryParse(currentUser.UserId, out var id) ? id : null;
@@ -379,7 +379,13 @@ public sealed class InventoryService(AppDbContext db, BranchScope branches, ICur
                 var movement = new StockMovement { BranchId = branchId, IngredientId = ingredientId, Type = type, Quantity = delta, Reference = reference, Note = note, CreatedByUserId = UserId };
                 db.StockMovements.Add(movement);
                 Audit($"inventory.stock.{type.ToLowerInvariant()}", "StockMovement", movement.Id, new { branchId, ingredientId, delta, reference, note });
-                try { await db.SaveChangesAsync(ct); return; }
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    if (stock.Quantity <= await db.Ingredients.Where(x => x.Id == ingredientId).Select(x => x.ReorderLevel).SingleOrDefaultAsync(ct))
+                        await NotifyLowStockAsync(branchId, ingredientId, stock.Quantity, ct);
+                    return;
+                }
                 catch (DbUpdateConcurrencyException) when (attempt < 2 && !isNew)
                 {
                     db.StockMovements.Remove(movement);
@@ -389,5 +395,26 @@ public sealed class InventoryService(AppDbContext db, BranchScope branches, ICur
             }
         }
         finally { gate.Release(); }
+    }
+
+    private async Task NotifyLowStockAsync(Guid branchId, Guid ingredientId, decimal quantity, CancellationToken ct)
+    {
+        if (notifications is null) return;
+        var ingredient = await db.Ingredients.AsNoTracking().Where(x => x.Id == ingredientId).Select(x => new { x.Name, x.ReorderLevel }).SingleOrDefaultAsync(ct);
+        var branch = await db.Branches.AsNoTracking().Where(x => x.Id == branchId).Select(x => x.Name).SingleOrDefaultAsync(ct);
+        if (ingredient is null || branch is null) return;
+        var ownerRole = await db.Roles.Where(x => x.Code == "business-owner").Select(x => x.Id).ToListAsync(ct);
+        var managerRole = await db.Roles.Where(x => x.Code == "branch-manager").Select(x => x.Id).ToListAsync(ct);
+        var ownerIds = await db.UserRoles.Where(x => ownerRole.Contains(x.RoleId)).Select(x => x.UserId).ToListAsync(ct);
+        var managerIds = await (from link in db.UserBranches join role in db.UserRoles on link.UserId equals role.UserId
+                                where link.BranchId == branchId && managerRole.Contains(role.RoleId) select link.UserId).ToListAsync(ct);
+        var recipients = await db.Users.Where(x => ownerIds.Contains(x.Id) || managerIds.Contains(x.Id))
+            .Select(x => new { x.Email, x.FullName }).ToListAsync(ct);
+        var dayKey = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyyMMdd");
+        foreach (var recipient in recipients.Where(x => !string.IsNullOrWhiteSpace(x.Email)))
+            await notifications.QueueAsync("low-stock", recipient.Email, recipient.FullName,
+                new Dictionary<string, string?> { ["ingredient"] = ingredient.Name, ["branch"] = branch,
+                    ["quantity"] = quantity.ToString("0.###"), ["reorderLevel"] = ingredient.ReorderLevel.ToString("0.###") },
+                ct, $"low-stock:{branchId:N}:{ingredientId:N}:{dayKey}:{recipient.Email!.ToLowerInvariant()}");
     }
 }

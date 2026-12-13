@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using CakeShop.Application.Tenants;
 using CakeShop.Domain.Entities;
 using CakeShop.Infrastructure.Persistence;
@@ -141,7 +143,8 @@ public sealed class PlatformConsoleService(
                       where !domain.IsDeleted && !tenant.IsDeleted && !tenant.IsMaster
                       orderby tenant.Name, domain.Host
                       select new PlatformDomainResponse(domain.Id, tenant.Id, tenant.Name, domain.Host,
-                          domain.IsPrimary, domain.IsVerified, domain.SslStatus))
+                          domain.IsPrimary, domain.IsVerified, domain.SslStatus, domain.VerificationMethod,
+                          domain.IsVerified ? null : domain.VerificationToken, domain.VerifiedAt))
             .ToListAsync(cancellationToken);
     }
 
@@ -152,7 +155,8 @@ public sealed class PlatformConsoleService(
                       join tenant in db.Tenants.IgnoreQueryFilters().AsNoTracking() on domain.TenantId equals tenant.Id
                       where domain.Id == domainId && !domain.IsDeleted && !tenant.IsDeleted && !tenant.IsMaster
                       select new PlatformDomainResponse(domain.Id, tenant.Id, tenant.Name, domain.Host,
-                          domain.IsPrimary, domain.IsVerified, domain.SslStatus))
+                          domain.IsPrimary, domain.IsVerified, domain.SslStatus, domain.VerificationMethod,
+                          domain.IsVerified ? null : domain.VerificationToken, domain.VerifiedAt))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -182,7 +186,10 @@ public sealed class PlatformConsoleService(
             Host = host,
             IsPrimary = request.IsPrimary,
             IsVerified = isLocalDomain,
-            SslStatus = isLocalDomain ? "Active" : "Pending"
+            SslStatus = isLocalDomain ? "Active" : "Pending",
+            VerificationToken = CreateVerificationToken(),
+            VerificationMethod = isLocalDomain ? "LocalDevelopment" : "HttpChallenge",
+            VerifiedAt = isLocalDomain ? DateTime.UtcNow : null
         };
         try
         {
@@ -195,10 +202,11 @@ public sealed class PlatformConsoleService(
             tenantContext.Set(masterHost, null, isPlatformContext: true);
         }
         tenantDomainResolver.Invalidate(host);
-        return new PlatformDomainResponse(domain.Id, tenantId, tenant.Name, domain.Host, domain.IsPrimary, domain.IsVerified, domain.SslStatus);
+        return new PlatformDomainResponse(domain.Id, tenantId, tenant.Name, domain.Host, domain.IsPrimary, domain.IsVerified,
+            domain.SslStatus, domain.VerificationMethod, domain.IsVerified ? null : domain.VerificationToken, domain.VerifiedAt);
     }
 
-    public async Task<PlatformDomainResponse?> VerifyDomainAsync(Guid domainId, CancellationToken cancellationToken)
+    public async Task<PlatformDomainResponse?> VerifyDomainAsync(Guid domainId, VerifyPlatformDomainRequest request, CancellationToken cancellationToken)
     {
         EnsurePlatformContext();
         var masterHost = tenantContext.Host ?? "localhost";
@@ -208,12 +216,17 @@ public sealed class PlatformConsoleService(
         var tenant = await db.Tenants.IgnoreQueryFilters()
             .SingleOrDefaultAsync(item => item.Id == domain.TenantId && !item.IsDeleted && !item.IsMaster, cancellationToken);
         if (tenant is null) return null;
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(domain.VerificationToken),
+                Encoding.UTF8.GetBytes(request.VerificationToken.Trim())))
+            throw new InvalidOperationException("The verification token does not match the pending domain challenge.");
 
         try
         {
             tenantContext.Set(domain.Host, tenant.Id);
             domain.IsVerified = true;
             domain.SslStatus = "Active";
+            domain.VerifiedAt = DateTime.UtcNow;
             AddAudit("platform.domain.verified", "TenantDomain", domain.Id);
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -222,7 +235,8 @@ public sealed class PlatformConsoleService(
             tenantContext.Set(masterHost, null, isPlatformContext: true);
         }
         tenantDomainResolver.Invalidate(domain.Host);
-        return new PlatformDomainResponse(domain.Id, tenant.Id, tenant.Name, domain.Host, domain.IsPrimary, domain.IsVerified, domain.SslStatus);
+        return new PlatformDomainResponse(domain.Id, tenant.Id, tenant.Name, domain.Host, domain.IsPrimary, domain.IsVerified,
+            domain.SslStatus, domain.VerificationMethod, null, domain.VerifiedAt);
     }
 
     private void EnsurePlatformContext()
@@ -247,4 +261,6 @@ public sealed class PlatformConsoleService(
 
     private static PlatformTenantResponse ToTenantResponse(Tenant tenant, string? primaryHost) =>
         new(tenant.Id, tenant.Name, tenant.Slug, tenant.Status, tenant.TimeZone, tenant.Currency, primaryHost);
+
+    private static string CreateVerificationToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 }

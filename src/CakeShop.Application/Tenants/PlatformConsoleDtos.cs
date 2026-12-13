@@ -28,7 +28,9 @@ public sealed record SetPlatformTenantStatusRequest
 }
 
 /// <summary>Domain and owning tenant information shown in the platform console.</summary>
-public sealed record PlatformDomainResponse(Guid Id, Guid TenantId, string TenantName, string Host, bool IsPrimary, bool IsVerified, string SslStatus);
+public sealed record PlatformDomainResponse(
+    Guid Id, Guid TenantId, string TenantName, string Host, bool IsPrimary, bool IsVerified, string SslStatus,
+    string VerificationMethod, string? VerificationToken, DateTime? VerifiedAt);
 
 /// <summary>Request to attach a host name to an existing tenant.</summary>
 public sealed record AttachPlatformDomainRequest
@@ -37,4 +39,10 @@ public sealed record AttachPlatformDomainRequest
     public required string Host { get; init; }
 
     public bool IsPrimary { get; init; }
+}
+
+public sealed record VerifyPlatformDomainRequest
+{
+    [Required, StringLength(128, MinimumLength = 16)]
+    public required string VerificationToken { get; init; }
 }

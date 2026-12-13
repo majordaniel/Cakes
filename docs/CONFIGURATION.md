@@ -44,7 +44,10 @@ For a host-run API, select `DefaultConnection`, which uses `localhost,1433`. Put
 | `Notifications:Provider` | Email provider selector (`Smtp` locally; optional `SendGrid`). |
 | `Notifications:SendGrid:ApiKey` | Placeholder; provide a real key only through an environment secret. |
 | `Notifications:Sms:Enabled`, `Notifications:WhatsApp:Enabled` | Provider feature toggles; both disabled locally. |
-| `Hangfire:DashboardEnabled`, `Hangfire:WorkerCount` | Dashboard toggle and background worker count. Dashboard is disabled locally. |
+| `Hangfire:DashboardEnabled`, `Hangfire:DashboardPath`, `Hangfire:WorkerCount` | Restricted Hangfire dashboard path/toggle and background worker count. Development enables `/hangfire`; access requires platform-admin, `jobs.view`, or `notifications.manage`. |
+| `AutoCloseAfterHours` | Tenant setting controlling automatic completion of delivered/collected orders without an open issue; default is 48 hours. |
+| `Notifications:BirthdayReminderDays` | Tenant setting for birthday reminder timing; default is 7 days before the birthday. |
+| `Notifications:AbandonedCartRemindersEnabled`, `Notifications:AbandonedCartReminderAfterHours` | Tenant settings controlling optional abandoned-cart reminders and their age threshold; disabled by default and 24 hours when enabled. |
 | `Serilog:MinimumLevel`, `Serilog:WriteTo`, `Serilog:Enrich` | Structured logging level, console sink, and log-context enrichment. |
 | `Seeding:Enabled`, `Seeding:ResetOnStart`, `Seeding:TestPassword` | Development-only, idempotent seed toggle, no-reset default, and local test password. Compose maps `SEEDING_TEST_PASSWORD` to this setting (default `Test@12345!`); `DemoData:Password` remains separate for legacy demo accounts. Seed calls are skipped unless the environment is Development and this flag is true. |
 | `BootstrapPlatformAdmin:Email`, `BootstrapPlatformAdmin:Password` | Optional local platform-admin bootstrap credentials. |
@@ -53,6 +56,7 @@ For a host-run API, select `DefaultConnection`, which uses `localhost,1433`. Put
 | `Availability:ReservationMinutes` | Local soft-reservation timeout. |
 | `CustomerAuth:ExposeOtpInDevelopment` | Exposes test OTPs only in Development. |
 | `StaffAuthRateLimit:PermitLimit`, `StaffAuthRateLimit:WindowMinutes` | Fixed-window staff login limits. Production defaults to 10 attempts per 5 minutes; Development allows 100 attempts per 5 minutes so the seeded roles can be verified together. |
+| Platform security | Platform users, impersonation sessions and audit logs are stored in `PlatformUserInvites`, `ImpersonationSessions` and append-only `AuditLogs`. Super Admin manages platform users; Platform Support is read-mostly and can start time-boxed tenant-admin impersonation. |
 | `Storefront:BaseUrl` | Local customer-facing web origin. |
 
 ## `.env.example` values

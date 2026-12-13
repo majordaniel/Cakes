@@ -30,6 +30,7 @@ const links: ({ label: string; href: string; permission: string; permissions?: n
   { label: "Customers", href: "/admin/customers", permission: "customers.view" },
   { label: "Customer care", href: "/admin/customer-care", permission: "customers.view" },
   { label: "Reviews", href: "/admin/reviews", permission: "reviews.view" },
+  { label: "Notifications", href: "/admin/notifications", permissions: ["notifications.view", "notifications.manage", "notifications.preferences"] },
   { label: "Team & roles", href: "/admin/users", permission: "staff.manage" },
 ];
 

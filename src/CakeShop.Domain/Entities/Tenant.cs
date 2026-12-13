@@ -18,6 +18,9 @@ public sealed class TenantDomain : TenantEntity
     public bool IsPrimary { get; set; }
     public bool IsVerified { get; set; }
     public string SslStatus { get; set; } = "Pending";
+    public string VerificationToken { get; set; } = string.Empty;
+    public string VerificationMethod { get; set; } = "HttpChallenge";
+    public DateTime? VerifiedAt { get; set; }
 }
 
 public sealed class TenantSetting : TenantEntity

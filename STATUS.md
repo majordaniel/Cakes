@@ -277,6 +277,24 @@ Phase 3 operations UI update (2026-11-03): implemented tablet-first production b
 
 
 # Implementation Status
+## Phase 6.2 platform security (2026-12-12)
+
+- Completed platform-user invite, suspension and role assignment for Super Admin and read-mostly Platform Support.
+- Completed time-boxed tenant Business Owner impersonation with mandatory reason, expiring JWT, original-token restoration, visible banner and end-session action.
+- Added platform audit viewer with tenant/actor/action/date filters and CSV export; audit rows are append-only and tag real/effective/impersonated identities.
+- Added payment-secret protection during impersonation, integration coverage for reason validation and audit immutability, and EF migration `PlatformSecurity`.
+- Updated coverage, credentials, configuration and the Phase 6.2 audit report.
+- Verification: `dotnet build -warnaserror` passed; .NET tests passed (38 unit, 201 integration); `npm run lint` passed; live stack started; credentials passed 36/36; master, XYZ, ABC and API health returned HTTP 200.
+
+## Phase 5 scheduled jobs and Hangfire operations (2026-12-08)
+
+- Added tenant-restoring, repeat-safe scheduled jobs for review requests, low-stock alerts, order auto-close, and optional abandoned-cart reminders; existing unpaid-order, special-date, and notification-delivery jobs remain registered.
+- Added state-machine-backed order auto-close with `OrderStatusHistory`, audit logging, open-issue exclusion, and `order-auto-closed` notification flow.
+- Added restricted `/hangfire` dashboard configuration; Hangfire's Failed jobs view is available only to platform admins or users with `jobs.view`/`notifications.manage`.
+- Added tenant defaults for auto-close, birthday reminder timing, and abandoned-cart reminders, plus configuration documentation.
+- `dotnet build CakeShop.slnx -warnaserror`: passed with 0 warnings/errors.
+- `dotnet test CakeShop.slnx --no-build`: passed (38 unit, 199 integration).
+- Playwright walkthrough additions remain pending local live-stack verification; existing web regression was not rerun in this slice.
 
 ## Phase 5 CMS (E17)
 

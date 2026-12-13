@@ -39,9 +39,16 @@ public sealed class PlatformDomainsController(PlatformConsoleService platformCon
 
     [HttpPost("domains/{domainId:guid}/verify")]
     [HasPermission("platform.domains.manage")]
-    public async Task<ActionResult<PlatformDomainResponse>> Verify(Guid domainId, CancellationToken cancellationToken)
+    public async Task<ActionResult<PlatformDomainResponse>> Verify(Guid domainId, VerifyPlatformDomainRequest request, CancellationToken cancellationToken)
     {
-        var domain = await platformConsoleService.VerifyDomainAsync(domainId, cancellationToken);
-        return domain is null ? NotFound() : Ok(domain);
+        try
+        {
+            var domain = await platformConsoleService.VerifyDomainAsync(domainId, request, cancellationToken);
+            return domain is null ? NotFound() : Ok(domain);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new { code = "DOMAIN_VERIFICATION_FAILED", message = exception.Message });
+        }
     }
 }

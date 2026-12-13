@@ -42,32 +42,63 @@ public sealed class NotificationQueue(AppDbContext db, INotificationScheduler sc
         customer ??= await db.Customers.FirstOrDefaultAsync(x => x.Status == "Active" && x.Email == email.Trim(), cancellationToken);
         var preferences = customer is null ? null : await db.CustomerNotificationPreferences.AsNoTracking()
             .SingleOrDefaultAsync(x => x.CustomerId == customer.Id, cancellationToken);
-        if (customer is not null && eventKey != "customer-verification" && preferences?.EmailEnabled == false) return;
+        var staff = customer is null ? await db.Users.SingleOrDefaultAsync(x => x.IsActive && x.Email == email.Trim(), cancellationToken) : null;
+        var staffPreferences = staff is null ? null : await db.StaffNotificationPreferences.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.UserId == staff.Id, cancellationToken);
+        var emailEnabled = customer is not null ? preferences?.EmailEnabled != false : staffPreferences?.EmailEnabled != false;
+        var smsPreferred = customer is not null ? preferences?.SmsEnabled == true : staffPreferences?.SmsEnabled == true;
+        var whatsAppPreferred = customer is not null ? preferences?.WhatsAppEnabled == true : staffPreferences?.WhatsAppEnabled == true;
         if (customer is not null && eventKey.Contains("marketing", StringComparison.OrdinalIgnoreCase) && preferences?.MarketingEnabled == false) return;
-        var template = await db.NotificationTemplates.SingleOrDefaultAsync(x => x.EventKey == eventKey && x.Channel == "Email" && x.IsActive, cancellationToken);
-        if (template is null) return;
-        var notification = new NotificationLog { EventKey = eventKey, RecipientEmail = email.Trim(), RecipientName = name?.Trim() ?? string.Empty,
-            Subject = NotificationTemplateRenderer.Render(template.SubjectTemplate, values), Body = NotificationTemplateRenderer.Render(template.BodyTemplate, values),
-            Status = "Pending", NextAttemptAtUtc = DateTime.UtcNow, DeduplicationKey = string.IsNullOrWhiteSpace(deduplicationKey) ? null : deduplicationKey };
-        db.NotificationLogs.Add(notification);
+        var channels = new List<(string Name, string Address)>();
+        var smsEnabled = await IsTenantChannelEnabledAsync(tenantId, "Sms", cancellationToken);
+        var whatsAppEnabled = await IsTenantChannelEnabledAsync(tenantId, "WhatsApp", cancellationToken);
+        var phone = customer?.Phone ?? staff?.Phone;
+        if (emailEnabled) channels.Add(("Email", email.Trim()));
+        if (smsPreferred && smsEnabled && !string.IsNullOrWhiteSpace(phone)) channels.Add(("Sms", phone.Trim()));
+        if (whatsAppPreferred && whatsAppEnabled && !string.IsNullOrWhiteSpace(phone)) channels.Add(("WhatsApp", phone.Trim()));
+        if (channels.Count == 0 && customer is not null && eventKey != "customer-verification" && !string.IsNullOrWhiteSpace(email))
+            channels.Add(("Email", email.Trim())); // Required operational messages always retain a deliverable channel.
+        if (channels.Count == 0) return;
+        var queued = new List<NotificationLog>();
+        foreach (var channel in channels)
+        {
+            var template = await db.NotificationTemplates.SingleOrDefaultAsync(x => x.EventKey == eventKey && x.Channel == channel.Name && x.IsActive, cancellationToken)
+                ?? await db.NotificationTemplates.SingleOrDefaultAsync(x => x.EventKey == eventKey && x.Channel == "Email" && x.IsActive, cancellationToken);
+            if (template is null) continue;
+            var channelDedupKey = string.IsNullOrWhiteSpace(deduplicationKey) ? null :
+                channel.Name == channels[0].Name ? deduplicationKey : $"{deduplicationKey}:{channel.Name.ToLowerInvariant()}";
+            if (channelDedupKey is not null && await db.NotificationLogs.AnyAsync(x => x.DeduplicationKey == channelDedupKey, cancellationToken)) continue;
+            var notification = new NotificationLog { EventKey = eventKey, Channel = channel.Name, EmailFallbackAllowed = emailEnabled,
+                RecipientEmail = email.Trim(), RecipientAddress = channel.Address,
+                RecipientName = name?.Trim() ?? string.Empty, Subject = NotificationTemplateRenderer.Render(template.SubjectTemplate, values),
+                Body = NotificationTemplateRenderer.Render(template.BodyTemplate, values), Status = "Pending", NextAttemptAtUtc = DateTime.UtcNow,
+                DeduplicationKey = channelDedupKey };
+            db.NotificationLogs.Add(notification);
+            queued.Add(notification);
+        }
         if (customer is not null && eventKey != "customer-verification")
         {
             var inAppEnabled = preferences?.InAppEnabled ?? true;
-            var inAppKey = deduplicationKey ?? $"notification:{notification.Id:N}";
+            var inAppKey = deduplicationKey ?? $"notification:{Guid.NewGuid():N}";
             if (inAppEnabled && !await db.CustomerInAppNotifications.AnyAsync(x => x.DeduplicationKey == inAppKey, cancellationToken))
                 db.CustomerInAppNotifications.Add(new CustomerInAppNotification { CustomerId = customer.Id, EventKey = eventKey,
-                    Title = notification.Subject, Body = notification.Body, LinkUrl = values.GetValueOrDefault("orderUrl"),
-                    DeduplicationKey = inAppKey });
+                    Title = queued.FirstOrDefault()?.Subject ?? eventKey, Body = queued.FirstOrDefault()?.Body ?? string.Empty,
+                    LinkUrl = values.GetValueOrDefault("orderUrl"), DeduplicationKey = inAppKey });
         }
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException) when (!string.IsNullOrWhiteSpace(deduplicationKey))
         {
-            db.Entry(notification).State = EntityState.Detached;
+            foreach (var notification in queued) db.Entry(notification).State = EntityState.Detached;
             if (await db.NotificationLogs.AnyAsync(x => x.DeduplicationKey == deduplicationKey, cancellationToken)) return;
             throw;
         }
-        await scheduler.ScheduleAsync(tenantId, notification.Id, TimeSpan.FromSeconds(2), cancellationToken);
+        foreach (var notification in queued)
+            await scheduler.ScheduleAsync(tenantId, notification.Id, TimeSpan.FromSeconds(2), cancellationToken);
     }
+
+    private async Task<bool> IsTenantChannelEnabledAsync(Guid tenantId, string channel, CancellationToken ct) =>
+        await db.TenantSettings.Where(x => x.TenantId == tenantId && x.Key == $"Notifications.{channel}.Enabled")
+            .Select(x => x.Value).FirstOrDefaultAsync(ct) is "true" or "True" or "1";
 }
 
 public sealed class NotificationDeliveryService(AppDbContext db, INotificationSender sender, INotificationScheduler scheduler,
@@ -88,13 +119,25 @@ public sealed class NotificationDeliveryService(AppDbContext db, INotificationSe
         await db.SaveChangesAsync(cancellationToken);
         try
         {
-            await sender.SendAsync(new(log.RecipientEmail, log.RecipientName, log.Subject, log.Body), cancellationToken);
+            var destination = string.IsNullOrWhiteSpace(log.RecipientAddress) ? log.RecipientEmail : log.RecipientAddress;
+            await sender.SendAsync(log.Channel, new(destination, log.RecipientName, log.Subject, log.Body), cancellationToken);
             log.Status = "Sent"; log.SentAtUtc = DateTime.UtcNow; log.LastError = null; log.NextAttemptAtUtc = null;
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             log.LastError = exception.Message.Length > 2000 ? exception.Message[..2000] : exception.Message;
+            if (log.Channel is "Sms" or "WhatsApp" && log.EmailFallbackAllowed && !string.IsNullOrWhiteSpace(log.RecipientEmail))
+            {
+                log.FailureReason = $"{log.Channel} provider failed: {log.LastError}; falling back to Email.";
+                log.Channel = "Email";
+                log.RecipientAddress = log.RecipientEmail;
+                log.Status = "Pending";
+                log.NextAttemptAtUtc = DateTime.UtcNow.AddSeconds(1);
+                await db.SaveChangesAsync(cancellationToken);
+                await scheduler.ScheduleAsync(tenantId, log.Id, TimeSpan.FromSeconds(1), cancellationToken);
+                return;
+            }
             if (log.AttemptCount >= log.MaxAttempts) { log.Status = "Failed"; log.NextAttemptAtUtc = null; }
             else
             {
@@ -173,19 +216,29 @@ public sealed class SendGridNotificationSender(HttpClient client, IConfiguration
 }
 
 public sealed class ConfiguredNotificationSender(SmtpNotificationSender smtp, SendGridNotificationSender sendGrid,
-    IConfiguration configuration) : INotificationSender
+    IConfiguration configuration, ISmsNotificationSender sms, IWhatsAppNotificationSender whatsApp) : INotificationSender
 {
     public Task SendAsync(NotificationEmail email, CancellationToken cancellationToken) =>
         string.Equals(configuration["Notifications:Provider"], "SendGrid", StringComparison.OrdinalIgnoreCase)
             ? sendGrid.SendAsync(email, cancellationToken) : smtp.SendAsync(email, cancellationToken);
+
+    public Task SendAsync(string channel, NotificationMessage message, CancellationToken cancellationToken) => channel switch
+    {
+        "Email" => SendAsync(new NotificationEmail(message.To, message.ToName, message.Subject, message.Body), cancellationToken),
+        "Sms" => sms.SendAsync(message, cancellationToken),
+        "WhatsApp" => whatsApp.SendAsync(message, cancellationToken),
+        _ => throw new NotSupportedException($"Notification channel '{channel}' is not supported.")
+    };
 }
 
 public sealed class FeatureFlaggedSmsNotificationSender(IConfiguration configuration) : ISmsNotificationSender
 {
     public Task SendAsync(NotificationMessage message, CancellationToken cancellationToken)
     {
-        if (!configuration.GetValue<bool>("Notifications:Sms:Enabled")) return Task.CompletedTask;
-        throw new NotSupportedException("SMS delivery is feature-flagged but no SMS provider has been configured.");
+        if (string.Equals(configuration["Notifications:Sms:Provider"], "Sandbox", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(configuration["Notifications:Sms:Provider"], "Fake", StringComparison.OrdinalIgnoreCase) ||
+            !configuration.GetValue<bool>("Notifications:Sms:Enabled")) return Task.CompletedTask;
+        throw new NotSupportedException("SMS provider is enabled but not configured.");
     }
 }
 
@@ -193,8 +246,10 @@ public sealed class FeatureFlaggedWhatsAppNotificationSender(IConfiguration conf
 {
     public Task SendAsync(NotificationMessage message, CancellationToken cancellationToken)
     {
-        if (!configuration.GetValue<bool>("Notifications:WhatsApp:Enabled")) return Task.CompletedTask;
-        throw new NotSupportedException("WhatsApp delivery is feature-flagged but no WhatsApp provider has been configured.");
+        if (string.Equals(configuration["Notifications:WhatsApp:Provider"], "Sandbox", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(configuration["Notifications:WhatsApp:Provider"], "Fake", StringComparison.OrdinalIgnoreCase) ||
+            !configuration.GetValue<bool>("Notifications:WhatsApp:Enabled")) return Task.CompletedTask;
+        throw new NotSupportedException("WhatsApp provider is enabled but not configured.");
     }
 }
 
@@ -250,9 +305,22 @@ public sealed class NotificationTemplateSeeder(AppDbContext db, TenantContext te
         tenant.Set(null, tenantId);
         foreach (var item in Defaults)
         {
-            if (await db.NotificationTemplates.AnyAsync(x => x.EventKey == item.Key && x.Channel == "Email", cancellationToken)) continue;
-            db.NotificationTemplates.Add(new NotificationTemplate { EventKey = item.Key, Channel = "Email",
-                SubjectTemplate = item.Subject, BodyTemplate = item.Body, IsActive = true });
+            foreach (var channel in new[] { "Email", "Sms", "WhatsApp" })
+            {
+                if (await db.NotificationTemplates.AnyAsync(x => x.EventKey == item.Key && x.Channel == channel, cancellationToken)) continue;
+                var body = channel == "Email" ? item.Body : System.Text.RegularExpressions.Regex.Replace(item.Body, "<[^>]+>", " ");
+                db.NotificationTemplates.Add(new NotificationTemplate { EventKey = item.Key, Channel = channel,
+                    SubjectTemplate = item.Subject, BodyTemplate = body, IsActive = true });
+            }
+        }
+        foreach (var (key, subject, body) in new[] {
+            ("low-stock", "Low stock: {{ingredient}}", "{{ingredient}} at {{branch}} is below its reorder level ({{quantity}} remaining)."),
+            ("birthday-reminder", "A birthday is coming up", "Hello {{name}}, {{occasion}} is coming up on {{date}}.") })
+        {
+            foreach (var channel in new[] { "Email", "Sms", "WhatsApp" })
+                if (!await db.NotificationTemplates.AnyAsync(x => x.EventKey == key && x.Channel == channel, cancellationToken))
+                    db.NotificationTemplates.Add(new NotificationTemplate { EventKey = key, Channel = channel, SubjectTemplate = subject,
+                        BodyTemplate = channel == "Email" ? $"<p>{body}</p>" : body, IsActive = true });
         }
         await db.SaveChangesAsync(cancellationToken);
     }

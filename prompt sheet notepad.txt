@@ -58,4 +58,9 @@ draft the list of command I can paste on my agent workspace to start up the app 
 check all those items seeded and confirm I can also perform the necessary CRUD and management of my own real data on the App when I want to test.
 
 ----------------------------------
+continue from the last session
+read through these documents to understand the project to phase 5 before executing further
+STATUS.md, PRD.md, SPEC.md, IMPLEMENTATION_PROMPTS.md, USER_STORY_COVERAGE.md, ensure the credentials in the TESTCREDENTIALS.md as expected for test can login successfully into their various hosts as on the TESTCREDENTIALS.md document across all roles.  run/start up the app frontend to backend after all.
+
+
 

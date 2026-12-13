@@ -77,6 +77,9 @@ public sealed class AuditLog : BaseEntity, IOptionalTenantEntity
 {
     public Guid? TenantId { get; set; }
     public Guid? UserId { get; set; }
+    public Guid? ActorUserId { get; set; }
+    public Guid? ImpersonatedUserId { get; set; }
+    public Guid? ImpersonationSessionId { get; set; }
     public string Action { get; set; } = string.Empty;
     public string Entity { get; set; } = string.Empty;
     public Guid? EntityId { get; set; }
@@ -84,4 +87,26 @@ public sealed class AuditLog : BaseEntity, IOptionalTenantEntity
     public string? AfterJson { get; set; }
     public string? IpAddress { get; set; }
     public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class ImpersonationSession : BaseEntity
+{
+    public Guid RealUserId { get; set; }
+    public Guid ImpersonatedUserId { get; set; }
+    public Guid TenantId { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+}
+
+public sealed class PlatformUserInvite : BaseEntity
+{
+    public string Email { get; set; } = string.Empty;
+    public string NormalizedEmail { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string PlatformRole { get; set; } = "Support";
+    public string InviteTokenHash { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? AcceptedAt { get; set; }
 }

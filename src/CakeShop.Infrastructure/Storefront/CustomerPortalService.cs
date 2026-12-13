@@ -274,8 +274,12 @@ public sealed class CustomerPortalService(AppDbContext db,
         if (customer is null) return Fail<CustomerNotificationPreferencesResponse>("CUSTOMER_NOT_FOUND", "Customer membership not found.");
         var row = await db.CustomerNotificationPreferences.SingleOrDefaultAsync(x => x.CustomerId == customerId, ct);
         if (row is null) { row = new CustomerNotificationPreference { CustomerId = customerId }; db.CustomerNotificationPreferences.Add(row); }
-        row.EmailEnabled = request.EmailEnabled; row.SmsEnabled = request.SmsEnabled; row.WhatsAppEnabled = request.WhatsAppEnabled;
-        row.InAppEnabled = request.InAppEnabled; row.MarketingEnabled = request.MarketingEnabled;
+        var smsAvailable = await db.TenantSettings.Where(x => x.Key == "Notifications.Sms.Enabled").Select(x => x.Value).FirstOrDefaultAsync(ct) is "true" or "True" or "1";
+        var whatsAppAvailable = await db.TenantSettings.Where(x => x.Key == "Notifications.WhatsApp.Enabled").Select(x => x.Value).FirstOrDefaultAsync(ct) is "true" or "True" or "1";
+        var channels = CakeShop.Application.Notifications.NotificationPreferenceRules.RequiredChannels(request.EmailEnabled, request.SmsEnabled,
+            request.WhatsAppEnabled, smsAvailable, whatsAppAvailable);
+        row.EmailEnabled = channels.Email; row.SmsEnabled = channels.Sms; row.WhatsAppEnabled = channels.WhatsApp;
+        row.InAppEnabled = true; row.MarketingEnabled = request.MarketingEnabled;
         customer.MarketingConsent = request.MarketingEnabled;
         await db.SaveChangesAsync(ct);
         return CustomerPortalResult<CustomerNotificationPreferencesResponse>.Success(ToPreferences(row));

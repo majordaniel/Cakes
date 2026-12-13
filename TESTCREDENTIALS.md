@@ -18,7 +18,7 @@ Credential table format is consumed by `scripts/verify-credentials`; keep each a
 | Host | Type | Role | Email | Password | Landing | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `localhost` | staff | Super Admin | `superadmin@master.test` | `Test@12345!` | `/platform` | Platform user; tenant staff accounts are refused on master host. |
-| `localhost` | staff | Platform Support | `support@master.test` | `Test@12345!` | `/platform` | Platform user; tenant staff accounts are refused on master host. |
+| `localhost` | staff | Platform Support | `support@master.test` | `Test@12345!` | `/platform` | Read-mostly platform user; can view audit logs and start time-boxed tenant-admin impersonation, but cannot manage platform users. |
 | `xyz.localhost` | staff | Business Owner | `owner@xyz.test` | `Test@12345!` | `/admin` | Assigned to all tenant branches. |
 | `xyz.localhost` | staff | Finance Manager | `finance@xyz.test` | `Test@12345!` | `/admin` | Assigned to all tenant branches. |
 | `xyz.localhost` | staff | Branch Manager 1 (branch 1) | `branchmanager1@xyz.test` | `Test@12345!` | `/admin` | Branch 1 only. |
@@ -31,8 +31,8 @@ Credential table format is consumed by `scripts/verify-credentials`; keep each a
 | `xyz.localhost` | staff | Logistics Officer | `logistics@xyz.test` | `Test@12345!` | `/admin` |  |
 | `xyz.localhost` | staff | Rider 1 | `rider1@xyz.test` | `Test@12345!` | `/admin` |  |
 | `xyz.localhost` | staff | Rider 2 | `rider2@xyz.test` | `Test@12345!` | `/admin` |  |
-| `xyz.localhost` | staff | Store Keeper | `storekeeper@xyz.test` | `Test@12345!` | `/admin` |  |
-| `xyz.localhost` | staff | Marketing | `marketing@xyz.test` | `Test@12345!` | `/admin` |  |
+| `xyz.localhost` | staff | Store Keeper | `storekeeper@xyz.test` | `Test@12345!` | `/admin` | Phase 5 inventory walkthroughs: ingredients, stock, recipes, purchasing, transfers, counts, wastage and reports. |
+| `xyz.localhost` | staff | Marketing | `marketing@xyz.test` | `Test@12345!` | `/admin` | Phase 5 promotions, CMS, featured content, SEO, review moderation and notification walkthroughs. |
 | `xyz.localhost` | customer | Customer 1 | `customer1@xyz.test` | `Test@12345!` | `/account` |  |
 | `xyz.localhost` | customer | Customer 2 (has store credit) | `customer2@xyz.test` | `Test@12345!` | `/account` | Customer account with store credit. |
 | `xyz.localhost` | customer | Shared customer | `shared.customer@example.test` | `Test@12345!` | `/account` | One account; separate membership and orders per tenant. |
@@ -48,8 +48,8 @@ Credential table format is consumed by `scripts/verify-credentials`; keep each a
 | `abc.localhost` | staff | Logistics Officer | `logistics@abc.test` | `Test@12345!` | `/admin` |  |
 | `abc.localhost` | staff | Rider 1 | `rider1@abc.test` | `Test@12345!` | `/admin` |  |
 | `abc.localhost` | staff | Rider 2 | `rider2@abc.test` | `Test@12345!` | `/admin` |  |
-| `abc.localhost` | staff | Store Keeper | `storekeeper@abc.test` | `Test@12345!` | `/admin` |  |
-| `abc.localhost` | staff | Marketing | `marketing@abc.test` | `Test@12345!` | `/admin` |  |
+| `abc.localhost` | staff | Store Keeper | `storekeeper@abc.test` | `Test@12345!` | `/admin` | Phase 5 inventory walkthroughs: ingredients, stock, recipes, purchasing, transfers, counts, wastage and reports. |
+| `abc.localhost` | staff | Marketing | `marketing@abc.test` | `Test@12345!` | `/admin` | Phase 5 promotions, CMS, featured content, SEO, review moderation and notification walkthroughs. |
 | `abc.localhost` | customer | Customer 1 | `customer1@abc.test` | `Test@12345!` | `/account` |  |
 | `abc.localhost` | customer | Customer 2 (has store credit) | `customer2@abc.test` | `Test@12345!` | `/account` | Customer account with store credit. |
 | `abc.localhost` | customer | Shared customer | `shared.customer@example.test` | `Test@12345!` | `/account` | One account; separate membership and orders per tenant. |

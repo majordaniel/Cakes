@@ -50,7 +50,12 @@ export function PlatformDomainManager() {
 
   async function verify(domain: PlatformDomain) {
     setBusy(true); setError(""); setNotice("");
-    try { await platformApi.verifyDomain(domain.id); setNotice(`${domain.host} verified.`); await refresh(); }
+    try {
+      const token = window.prompt(`Enter the verification token configured for ${domain.host}.`, domain.verificationToken ?? "");
+      if (!token) return;
+      await platformApi.verifyDomain(domain.id, token);
+      setNotice(`${domain.host} verified.`); await refresh();
+    }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Could not verify domain."); }
     finally { setBusy(false); }
   }
@@ -68,7 +73,7 @@ export function PlatformDomainManager() {
       <div className="border-b px-4 py-3"><h2 className="font-semibold">Attached domains</h2></div>
       {loading && <p role="status" className="p-5 text-sm text-muted-foreground">Loading domains…</p>}
       {!loading && domains.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No domains are attached to a tenant yet.</p>}
-      {!loading && domains.length > 0 && <div className="divide-y">{domains.map(domain => <article key={domain.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-medium">{domain.host}</h3><p className="text-sm text-muted-foreground">{domain.tenantName}{domain.isPrimary ? " · Primary" : ""} · SSL {domain.sslStatus}</p></div><div className="flex items-center gap-3"><span className={`text-sm ${domain.isVerified ? "text-emerald-700" : "text-amber-800"}`}>{domain.isVerified ? "Verified" : "Pending verification"}</span>{!domain.isVerified && can("platform.domains.manage") && <button disabled={busy} onClick={() => void verify(domain)} className="rounded-md border px-3 py-2 text-sm">Verify</button>}</div></article>)}</div>}
+      {!loading && domains.length > 0 && <div className="divide-y">{domains.map(domain => <article key={domain.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-medium">{domain.host}</h3><p className="text-sm text-muted-foreground">{domain.tenantName}{domain.isPrimary ? " · Primary" : ""} · SSL {domain.sslStatus}</p>{!domain.isVerified && domain.verificationToken && <p className="mt-1 break-all text-xs text-muted-foreground">Challenge token: {domain.verificationToken}</p>}</div><div className="flex items-center gap-3"><span className={`text-sm ${domain.isVerified ? "text-emerald-700" : "text-amber-800"}`}>{domain.isVerified ? "Verified" : `Pending ${domain.verificationMethod} verification`}</span>{!domain.isVerified && can("platform.domains.manage") && <button disabled={busy} onClick={() => void verify(domain)} className="rounded-md border px-3 py-2 text-sm">Verify</button>}</div></article>)}</div>}
     </div>
   </section>;
 }

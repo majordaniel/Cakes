@@ -116,4 +116,20 @@ export const adminApi = {
   deliverRiderDelivery: (deliveryId: string, body: { otp?: string | null; photoUrl?: string | null }) => request<DeliveryResponse>(`/v1/rider/deliveries/${deliveryId}/delivered`, json("POST", body)),
   failRiderDelivery: (deliveryId: string, reason: string) => request<DeliveryResponse>(`/v1/rider/deliveries/${deliveryId}/failed`, json("POST", { reason })),
   uploadRiderProofPhoto: (deliveryId: string, file: File) => { const body = new FormData(); body.append("file", file); return request<{ photoUrl: string }>(`/v1/rider/deliveries/${deliveryId}/proof-photo`, { method: "POST", body }); },
+  notificationTemplates: () => request<NotificationTemplate[]>("/v1/admin/notifications/templates"),
+  saveNotificationTemplate: (id: string | null, body: NotificationTemplateRequest) => request<NotificationTemplate>(id ? `/v1/admin/notifications/templates/${id}` : "/v1/admin/notifications/templates", json(id ? "PUT" : "POST", body)),
+  previewNotification: (body: { subjectTemplate: string; bodyTemplate: string; values: Record<string, string | null> }) => request<{ subject: string; body: string }>("/v1/admin/notifications/preview", json("POST", body)),
+  testNotification: (body: { templateId: string; recipient: string; recipientName: string; values: Record<string, string | null> }) => request<{ id: string }>("/v1/admin/notifications/test-send", json("POST", body)),
+  notificationLogs: (filters: { status?: string; channel?: string; page?: number } = {}) => request<{ items: NotificationLog[]; total: number; page: number; pageSize: number }>(`/v1/admin/notifications/logs${query({ page: 1, pageSize: 50, ...filters })}`),
+  retryNotification: (id: string) => request<void>(`/v1/admin/notifications/logs/${id}/retry`, { method: "POST" }),
+  notificationChannels: () => request<NotificationChannelFlags>("/v1/admin/notifications/channels"),
+  saveNotificationChannels: (body: NotificationChannelFlags) => request<void>("/v1/admin/notifications/channels", json("PUT", body)),
+  staffNotificationPreferences: () => request<StaffNotificationPreferences>("/v1/admin/notifications/staff-preferences"),
+  saveStaffNotificationPreferences: (body: StaffNotificationPreferences) => request<StaffNotificationPreferences>("/v1/admin/notifications/staff-preferences", json("PUT", body)),
 };
+
+export type NotificationTemplate = { id: string; eventKey: string; channel: string; subjectTemplate: string; bodyTemplate: string; isActive: boolean };
+export type NotificationTemplateRequest = Omit<NotificationTemplate, "id">;
+export type NotificationLog = { id: string; eventKey: string; channel: string; recipient: string; recipientName: string; subject: string; status: string; attemptCount: number; maxAttempts: number; nextAttemptAtUtc: string | null; sentAtUtc: string | null; failureReason: string | null; lastError: string | null };
+export type NotificationChannelFlags = { smsEnabled: boolean; whatsAppEnabled: boolean };
+export type StaffNotificationPreferences = { emailEnabled: boolean; smsEnabled: boolean; whatsAppEnabled: boolean; inAppEnabled: boolean };

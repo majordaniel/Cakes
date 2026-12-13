@@ -39,6 +39,30 @@ public sealed class CustomerSpecialDateReminderService(AppDbContext db, INotific
             await db.SaveChangesAsync(ct);
             queued++;
         }
+        var birthdayDaysValue = await db.TenantSettings.Where(x => x.Key == "Notifications.BirthdayReminderDays")
+            .Select(x => x.Value).FirstOrDefaultAsync(ct);
+        var birthdayDays = int.TryParse(birthdayDaysValue, out var configuredDays) ? configuredDays : 7;
+        if (birthdayDays is >= 0 and <= 90)
+        {
+            var birthdayCustomers = await db.Customers.Where(x => x.Status == "Active" && x.Birthday != null).ToListAsync(ct);
+            foreach (var customer in birthdayCustomers)
+            {
+                var birthday = customer.Birthday!.Value;
+                var next = new DateOnly(today.Year, birthday.Month, Math.Min(birthday.Day, DateTime.DaysInMonth(today.Year, birthday.Month)));
+                if (next < today) next = new DateOnly(today.Year + 1, birthday.Month, Math.Min(birthday.Day, DateTime.DaysInMonth(today.Year + 1, birthday.Month)));
+                if (next.DayNumber - today.DayNumber != birthdayDays) continue;
+                var account = customer.CustomerAccountId is Guid accountId
+                    ? await db.CustomerAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == accountId, ct) : null;
+                if (account is null) continue;
+                var key = $"birthday:{customer.Id:N}:{next.Year}";
+                await portal.AddInAppAsync(customer.Id, "birthday-reminder", "An upcoming birthday",
+                    $"Your birthday is coming up on {next:MMMM d}.", null, key, ct);
+                if (account.Email is not null && account.EmailVerifiedAt is not null)
+                    await notifications.QueueAsync("birthday-reminder", account.Email, account.FullName,
+                        new Dictionary<string, string?> { ["name"] = account.FullName, ["occasion"] = "birthday", ["date"] = next.ToString("MMMM d") }, ct, key);
+                queued++;
+            }
+        }
         return queued;
     }
 

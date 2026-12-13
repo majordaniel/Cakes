@@ -122,6 +122,10 @@ public sealed class DemoTenantSeeder(AppDbContext db, TenantContext tenantContex
         await SeedSettingAsync("RefundOwnerApprovalThreshold", "0", cancellationToken);
         await SeedSettingAsync("ExpenseApprovalLimit", "100000", cancellationToken);
         await SeedSettingAsync("CashUpVarianceApprovalThreshold", "5000", cancellationToken);
+        await SeedSettingAsync("AutoCloseAfterHours", "48", cancellationToken);
+        await SeedSettingAsync("Notifications.BirthdayReminderDays", "7", cancellationToken);
+        await SeedSettingAsync("Notifications.AbandonedCartRemindersEnabled", "false", cancellationToken);
+        await SeedSettingAsync("Notifications.AbandonedCartReminderAfterHours", "24", cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await LedgerService.SeedChartAsync(db, tenant.Id, cancellationToken);
         await SeedExpenseCategoriesAsync(tenant.Id, cancellationToken);

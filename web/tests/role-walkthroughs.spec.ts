@@ -28,7 +28,11 @@ const adminMenu: { label: string; permission?: string; any?: string[] }[] = [
   { label: "Logistics", any: ["delivery.view", "delivery.manage"] },
   { label: "My Rider Route", permission: "delivery.update-own" }, { label: "Branches", permission: "branches.manage" },
   { label: "Categories", permission: "catalog.manage" }, { label: "Products", permission: "catalog.view" },
+  { label: "Coupons", permission: "promotions.manage" }, { label: "Storefront content", permission: "cms.manage" },
+  { label: "Inventory", any: ["inventory.view", "inventory.manage"] },
   { label: "Customers", permission: "customers.view" }, { label: "Team & roles", permission: "staff.manage" },
+  { label: "Customer care", permission: "customers.view" }, { label: "Reviews", permission: "reviews.view" },
+  { label: "Notifications", any: ["notifications.view", "notifications.manage", "notifications.preferences"] },
   { label: "Settings", permission: "tenant.settings.view" },
 ];
 const expectedMenuByRole: Record<string, string[]> = {
@@ -42,7 +46,7 @@ const expectedMenuByRole: Record<string, string[]> = {
   "Collection Officer": ["Overview", "Orders", "Production", "Collection", "Logistics", "Products"],
   "Logistics Officer": ["Overview", "Orders", "Reports", "Collection", "Logistics", "Products", "Customers"],
   "Rider 1": ["My Rider Route"], "Rider 2": ["My Rider Route"],
-  "Store Keeper": ["Reports", "Production", "Products"], Marketing: ["Reports", "Categories", "Products", "Settings"],
+  "Store Keeper": ["Reports", "Production", "Products", "Inventory"], Marketing: ["Reports", "Categories", "Products", "Coupons", "Storefront content", "Reviews", "Notifications", "Settings"],
 };
 
 async function signIn(page: Page, row: Credential) {
@@ -108,7 +112,7 @@ test.describe("seeded role walkthroughs", () => {
         "Customer Service": "/admin/orders/new", "Production Manager": "/admin/production",
         Baker: "/admin/production", Decorator: "/admin/production", "Collection Officer": "/admin/collection",
         "Logistics Officer": "/admin/logistics", "Rider 1": "/admin/rider", "Rider 2": "/admin/rider",
-        "Store Keeper": "/admin/reports", Marketing: "/admin/reports",
+        "Store Keeper": "/admin/inventory/ingredients", Marketing: "/admin/cms",
       };
       if (primaryPath[row.role]) {
         await page.goto(`http://${row.host}:3000${primaryPath[row.role]}`);

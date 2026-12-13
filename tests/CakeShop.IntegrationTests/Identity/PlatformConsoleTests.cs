@@ -57,9 +57,15 @@ public sealed class PlatformConsoleTests
         Assert.NotNull(attached);
         Assert.Equal("shop.example.test", attached.Host);
         Assert.False(attached.IsVerified);
+        Assert.Equal("HttpChallenge", attached.VerificationMethod);
+        Assert.NotNull(attached.VerificationToken);
         Assert.True(tenantContext.IsPlatformContext);
 
-        var verified = await service.VerifyDomainAsync(attached.Id, CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.VerifyDomainAsync(attached.Id,
+            new VerifyPlatformDomainRequest { VerificationToken = "incorrect-verification-token" }, CancellationToken.None));
+
+        var verified = await service.VerifyDomainAsync(attached.Id,
+            new VerifyPlatformDomainRequest { VerificationToken = attached.VerificationToken! }, CancellationToken.None);
         Assert.True(verified?.IsVerified);
         Assert.Equal("Active", verified?.SslStatus);
         Assert.True(tenantContext.IsPlatformContext);

@@ -23,7 +23,14 @@ export type PlatformDomain = {
   isPrimary: boolean;
   isVerified: boolean;
   sslStatus: string;
+  verificationMethod: string;
+  verificationToken: string | null;
+  verifiedAt: string | null;
 };
+export type PlatformUser = { id: string; email: string; fullName: string; platformRole: string; isActive: boolean; lastLoginAt: string | null };
+export type TenantAdmin = { id: string; email: string; fullName: string };
+export type AuditLog = { id: string; tenantId: string | null; actorUserId: string | null; impersonatedUserId: string | null; action: string; entity: string; entityId: string | null; at: string };
+export type AuditLogPage = { items: AuditLog[]; page: number; pageSize: number; totalCount: number };
 
 export type CreatePlatformTenant = {
   tenantName: string;
@@ -69,5 +76,13 @@ export const platformApi = {
   setSuspended: (id: string, suspended: boolean) => request<void>(`tenants/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ suspended }) }),
   domains: () => request<PlatformDomain[]>("domains"),
   attachDomain: (tenantId: string, host: string, isPrimary: boolean) => request<PlatformDomain>(`tenants/${encodeURIComponent(tenantId)}/domains`, { method: "POST", body: JSON.stringify({ host, isPrimary }) }),
-  verifyDomain: (id: string) => request<PlatformDomain>(`domains/${encodeURIComponent(id)}/verify`, { method: "POST" }),
+  verifyDomain: (id: string, verificationToken: string) => request<PlatformDomain>(`domains/${encodeURIComponent(id)}/verify`, { method: "POST", body: JSON.stringify({ verificationToken }) }),
+  users: () => request<PlatformUser[]>("security/users"),
+  inviteUser: (body: { email: string; fullName: string; platformRole: "SuperAdmin" | "Support" }) => request<{ user: PlatformUser; inviteToken: string }>("security/users/invite", { method: "POST", body: JSON.stringify(body) }),
+  updateUser: (id: string, body: { platformRole: "SuperAdmin" | "Support"; isActive: boolean }) => request<PlatformUser>(`security/users/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  tenantAdmins: (tenantId: string) => request<TenantAdmin[]>(`security/tenants/${encodeURIComponent(tenantId)}/admins`),
+  startImpersonation: (tenantId: string, targetUserId: string, reason: string, durationMinutes: number) => request<{ accessToken: string; sessionId: string; impersonatedUserName: string; expiresAt: string }>("security/impersonation", { method: "POST", body: JSON.stringify({ tenantId, targetUserId, request: { reason, durationMinutes } }) }),
+  endImpersonation: (sessionId: string) => request<void>(`security/impersonation/${encodeURIComponent(sessionId)}/end`, { method: "POST" }),
+  auditLogs: (query = "") => request<AuditLogPage>(`security/audit-logs${query ? `?${query}` : ""}`),
+  auditExportUrl: () => "/api/platform/security/audit-logs/export",
 };

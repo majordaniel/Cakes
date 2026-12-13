@@ -582,6 +582,43 @@ public sealed class OrderService(AppDbContext db, CartService carts, StorefrontC
         return expired.Count;
     }
 
+    public async Task<int> AutoCloseAsync(Guid tenantId, CancellationToken ct)
+    {
+        var configured = await db.TenantSettings.Where(x => x.Key == "AutoCloseAfterHours")
+            .Select(x => x.Value).FirstOrDefaultAsync(ct);
+        var hours = int.TryParse(configured, out var parsed) ? Math.Clamp(parsed, 1, 720) : 48;
+        var now = DateTime.UtcNow;
+        var candidates = await db.Orders.Where(x => x.TenantId == tenantId && x.ClosedAt == null && !x.HasOpenIssue &&
+                (x.Status == OrderStatus.Delivered || x.Status == OrderStatus.Collected))
+            .ToListAsync(ct);
+        var closed = 0;
+        foreach (var order in candidates)
+        {
+            if (!order.AutoCloseAt.HasValue)
+            {
+                var completedAt = await db.OrderStatusHistory.Where(x => x.OrderId == order.Id && x.NewStatus == order.Status)
+                    .OrderByDescending(x => x.ChangedAtUtc).Select(x => (DateTime?)x.ChangedAtUtc).FirstOrDefaultAsync(ct);
+                order.AutoCloseAt = (completedAt ?? order.CreatedAt).AddHours(hours);
+                if (order.AutoCloseAt > now)
+                {
+                    await db.SaveChangesAsync(ct);
+                    continue;
+                }
+            }
+            if (order.AutoCloseAt > now) continue;
+            if (!CanTransition(order.Status, OrderStatus.Completed)) continue;
+            var history = Transition(order, OrderStatus.Completed, "Automatically closed after the customer confirmation window", null);
+            order.ClosedAt = now;
+            order.ClosedBy = "System";
+            order.AutoCloseAt ??= now;
+            AddAudit(order, "order.auto-closed", "No open customer issue was present.");
+            await db.SaveChangesAsync(ct);
+            await NotifyOrderStatusAsync(order, "Automatically closed", history.Id, null, ct);
+            closed++;
+        }
+        return closed;
+    }
+
     private async Task<bool> GuestCheckoutEnabledAsync(CancellationToken ct) =>
         bool.TryParse(await db.TenantSettings.Where(x => x.Key == "AllowGuestCheckout").Select(x => x.Value).FirstOrDefaultAsync(ct), out var enabled) && enabled;
 

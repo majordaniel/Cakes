@@ -12,92 +12,44 @@
 # Error details
 
 ```
-Error: expect(locator).toBeVisible() failed
+Error: expect(page).toHaveURL(expected) failed
 
-Locator: getByRole('heading', { name: /A little sweetness, made for/ })
-Expected: visible
+Expected pattern: /\/platform$/
+Received string:  "http://localhost:3000/"
 Timeout: 15000ms
-Error: element(s) not found
 
 Call log:
-  - Expect "toBeVisible" getByRole('heading', { name: /A little sweetness, made for/ }) with timeout 15000ms
-  - waiting for getByRole('heading', { name: /A little sweetness, made for/ })
+  - Expect "toHaveURL" with timeout 15000ms
+    15 × locator resolved to <html lang="en" class="dm_sans_6eae885b-module__aWWHrW__variable playfair_display_18d65c3-module__oJeUZa__variable geist_mono_8d43a2aa-module__8Li5zG__variable h-full antialiased">…</html>
+       - unexpected value "http://localhost:3000/"
+    - waiting for "http://localhost:3000/platform" navigation to finish...
 
 ```
 
 ```yaml
 - banner:
-  - link "CakeShop home":
-    - /url: /
-    - text: CakeShop
-  - navigation "Storefront":
-    - link "Shop all":
-      - /url: /shop
-    - link "My orders":
-      - /url: /account
-    - link "Cart, 0 items":
-      - /url: /cart
-      - text: Cart 0
-    - link "Sign in":
-      - /url: /login
-  - text: Made to order, finished with care Pickup and local delivery available
+  - link "C CakeShop Platform":
+    - /url: /platform
+  - button "Sign out"
+- complementary:
+  - navigation "Platform navigation":
+    - link "Dashboard":
+      - /url: /platform
+    - link "Tenants":
+      - /url: /platform/tenants
+    - link "Domains":
+      - /url: /platform/domains
+    - paragraph: Later
+    - text: Plans & feature flags Coming in Phase 6 System health Coming in Phase 6 Settings Coming in Phase 6
 - main:
-  - paragraph: Baked fresh for your moments
-  - heading "The shop" [level=1]
-  - paragraph: Explore cakes and pastries made by your local bakery.
-  - link "Browse all products":
-    - /url: /shop
-  - paragraph: Fresh from our kitchen
-  - heading "All products" [level=2]
-  - paragraph: Choose a favourite, then make it yours with flavours, colours, sizes and delivery options.
-  - paragraph:
-    - strong: "0"
-    - text: products
-  - complementary:
-    - text: Search products
-    - textbox "Search products":
-      - /placeholder: Try chocolate, birthday…
-    - text: Sort by
-    - combobox "Sort by":
-      - option "Name" [selected]
-      - option "Newest"
-      - 'option "Price: low to high"'
-      - 'option "Price: high to low"'
-    - heading "Filters" [level=2]
-    - button "Clear all"
-    - group "Categories":
-      - text: Categories
-      - paragraph: No categories yet.
-    - group "Price range":
-      - text: Price range ₦0 ₦1,000
-      - slider "Minimum price": "0"
-      - slider "Maximum price": "1000"
-      - text: From
-      - spinbutton "From": "0"
-      - text: To
-      - spinbutton "To": "1000"
-    - button "Apply filters"
-  - region "Products":
-    - paragraph: Thoughtfully made, ready to personalise
-    - paragraph: Page 1 of 1
-    - heading "No cakes match those filters" [level=2]
-    - paragraph: Try a different search or widen your price range.
-    - link "See all cakes":
-      - /url: /shop
-- contentinfo:
-  - paragraph: CakeShop
-  - paragraph: Freshly made cakes and pastries for your celebrations.
-  - navigation "Store information":
-    - link "Shop":
-      - /url: /shop
-    - link "Track an order":
-      - /url: /track-order
-    - link "FAQs":
-      - /url: /faq
-    - link "Contact":
-      - /url: /contact
-    - link "My account":
-      - /url: /account
+  - paragraph: Platform administration
+  - heading "Super Admin sign in" [level=1]
+  - paragraph: Sign in with your platform administrator account.
+  - text: Work email
+  - textbox "Work email": superadmin@master.test
+  - text: Password
+  - textbox "Password": SuperAdminPassword!234
+  - button "Signing in…" [disabled]
 - alert
 ```
 
@@ -159,7 +111,8 @@ Call log:
   53 |   await page.getByLabel("Work email").fill("superadmin@master.test");
   54 |   await page.getByLabel("Password").fill("SuperAdminPassword!234");
   55 |   await page.getByRole("button", { name: "Sign in" }).click();
-  56 |   await expect(page).toHaveURL(/\/platform$/);
+> 56 |   await expect(page).toHaveURL(/\/platform$/);
+     |                      ^ Error: expect(page).toHaveURL(expected) failed
   57 |   await expect(page.getByRole("heading", { name: "Platform dashboard" })).toBeVisible();
   58 | 
   59 |   await page.goto("/platform/tenants");
@@ -179,8 +132,7 @@ Call log:
   73 |   const storefront = await context.newPage();
   74 |   await storefront.setExtraHTTPHeaders({ "x-forwarded-host": "new-batch.localhost" });
   75 |   await storefront.goto("http://new-batch.localhost:3000/");
-> 76 |   await expect(storefront.getByRole("heading", { name: /A little sweetness, made for/ })).toBeVisible();
-     |                                                                                           ^ Error: expect(locator).toBeVisible() failed
+  76 |   await expect(storefront.getByRole("heading", { name: /A little sweetness, made for/ })).toBeVisible();
   77 |   await expect(storefront.getByRole("heading", { name: "Super Admin sign in" })).toHaveCount(0);
   78 | 
   79 |   await context.close();

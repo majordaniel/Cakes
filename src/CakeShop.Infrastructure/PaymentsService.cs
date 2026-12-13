@@ -22,7 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CakeShop.Infrastructure;
 
 public sealed class PaymentsService(AppDbContext db, IEnumerable<IPaymentGateway> gateways, IFileStorage files,
-    OrderService orders, BranchScope branchScope, IConfiguration configuration, INotificationQueue? notifications = null)
+    OrderService orders, BranchScope branchScope, IConfiguration configuration, ICurrentUser? currentUser = null, INotificationQueue? notifications = null)
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> WalletLocks = new();
@@ -664,6 +664,8 @@ public sealed class PaymentsService(AppDbContext db, IEnumerable<IPaymentGateway
 
     public async Task<BankAccountResponse?> SaveBankAccountAsync(Guid? id, BankAccountRequest request, CancellationToken ct)
     {
+        if (currentUser?.ImpersonatedUserId is not null)
+            throw new InvalidOperationException("Payment secrets cannot be changed during an impersonation session.");
         var item = id.HasValue ? await db.BankAccounts.SingleOrDefaultAsync(x => x.Id == id.Value, ct) : null;
         if (id.HasValue && item is null) return null;
         item ??= new BankAccount();

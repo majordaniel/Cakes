@@ -1,6 +1,21 @@
 ﻿# Regression and Phase 4b audit summary
 
-Run date: 2026-11-28
+Run date: 2026-12-09
+
+## Phase 5 final verification attempt
+
+The requested clean-state run began with `docker compose down -v`. The first `scripts/dev-up.ps1` attempt was blocked by an unrelated `elibrary-azurite` container holding host port 10000; that container was stopped. A retry left SQL Server, Mailpit and Azurite running, but the API image/container was not created by the Docker build/start command, and `http://localhost:5080/health` remained unreachable.
+
+| Command or check | Result |
+| --- | --- |
+| docker compose down -v | Passed: CakeShop containers, network and volumes removed. |
+| scripts/dev-up.ps1 | Blocked: dependency containers started, but API did not become available after the API build/start step. |
+| scripts/verify-credentials.ps1 | Blocked: first login failed with unable to connect to localhost:5080; no credential result is claimed. |
+| dotnet test | Not run in this clean-stack attempt because the API stack was unavailable. |
+| npm test / Playwright journeys | Not run in this clean-stack attempt because the API stack was unavailable. |
+| Live role, tenant-isolation, coupon and transfer checks | Not verified in this attempt. |
+
+The Phase 5 coverage table remains explicit about pending local-stack execution. Prior passing results below are historical Phase 4b evidence and are not being reused as Phase 5 evidence.
 
 ## Phase 4b clean-state results
 

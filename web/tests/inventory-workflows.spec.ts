@@ -123,3 +123,12 @@ test("inventory reports offer valuation, usage, wastage and reorder views", asyn
   await expect(page.getByRole("button", { name: "Export XLSX" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Export PDF" })).toBeVisible();
 });
+
+test("INV-01/INV-04/INV-05: Store Keeper reviews ingredients, recipes, counts, wastage and low-stock alerts", async ({ page, baseURL }) => {
+  await signIn(page, baseURL);
+  await mockInventoryApi(page);
+  for (const [section, heading] of [["ingredients", "Ingredients"], ["recipes", "Recipes"], ["wastage", "Wastage"], ["counts", "Stock counts and adjustments"], ["alerts", "Low-stock alerts"]] as const) {
+    await page.goto(`/admin/inventory/${section}`);
+    await expect(page.getByText(heading, { exact: false }).first()).toBeVisible();
+  }
+});

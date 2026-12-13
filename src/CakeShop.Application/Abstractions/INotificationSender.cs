@@ -7,6 +7,11 @@ public sealed record NotificationMessage(string To, string ToName, string Subjec
 public interface INotificationSender
 {
     Task SendAsync(NotificationEmail email, CancellationToken cancellationToken);
+
+    Task SendAsync(string channel, NotificationMessage message, CancellationToken cancellationToken) =>
+        string.Equals(channel, "Email", StringComparison.OrdinalIgnoreCase)
+            ? SendAsync(new NotificationEmail(message.To, message.ToName, message.Subject, message.Body), cancellationToken)
+            : throw new NotSupportedException($"Channel '{channel}' is not supported by this sender.");
 }
 
 public interface ISmsNotificationSender

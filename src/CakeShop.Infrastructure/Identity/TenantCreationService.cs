@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using CakeShop.Application.Tenants;
 using CakeShop.Domain.Entities;
 using CakeShop.Domain.Enums;
@@ -71,7 +72,10 @@ public sealed class TenantCreationService(
             Host = host,
             IsPrimary = true,
             IsVerified = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal),
-            SslStatus = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ? "Active" : "Pending"
+            SslStatus = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ? "Active" : "Pending",
+            VerificationToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant(),
+            VerificationMethod = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ? "LocalDevelopment" : "HttpChallenge",
+            VerifiedAt = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ? DateTime.UtcNow : null
         });
         db.Users.Add(owner);
         foreach (var roleDefinition in TenantPermissionCatalog.DefaultRoles)

@@ -35,6 +35,8 @@ public sealed class AppDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<ImpersonationSession> ImpersonationSessions => Set<ImpersonationSession>();
+    public DbSet<PlatformUserInvite> PlatformUserInvites => Set<PlatformUserInvite>();
     public DbSet<CustomerAccount> CustomerAccounts => Set<CustomerAccount>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<CustomerLogin> CustomerLogins => Set<CustomerLogin>();
@@ -44,6 +46,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
     public DbSet<CustomerSpecialDate> CustomerSpecialDates => Set<CustomerSpecialDate>();
     public DbSet<CustomerNotificationPreference> CustomerNotificationPreferences => Set<CustomerNotificationPreference>();
+    public DbSet<StaffNotificationPreference> StaffNotificationPreferences => Set<StaffNotificationPreference>();
     public DbSet<CustomerReview> CustomerReviews => Set<CustomerReview>();
     public DbSet<CustomerSupportTicket> CustomerSupportTickets => Set<CustomerSupportTicket>();
     public DbSet<CustomerSupportMessage> CustomerSupportMessages => Set<CustomerSupportMessage>();
@@ -215,6 +218,17 @@ public sealed class AppDbContext : DbContext
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
             if (entry.State is EntityState.Detached or EntityState.Unchanged) continue;
+            if (entry.Entity is AuditLog auditLog)
+            {
+                if (entry.State is EntityState.Modified or EntityState.Deleted)
+                    throw new InvalidOperationException("Audit log rows are append-only and cannot be edited or deleted.");
+                if (entry.State == EntityState.Added)
+                {
+                    auditLog.ActorUserId ??= Guid.TryParse(_currentUser.RealUserId, out var actorId) ? actorId : null;
+                    auditLog.ImpersonatedUserId ??= Guid.TryParse(_currentUser.ImpersonatedUserId, out var impersonatedId) ? impersonatedId : null;
+                    auditLog.ImpersonationSessionId ??= Guid.TryParse(_currentUser.ImpersonationSessionId, out var sessionId) ? sessionId : null;
+                }
+            }
             if (entry.Entity is LedgerEntry && entry.State is EntityState.Modified or EntityState.Deleted)
                 throw new InvalidOperationException("Ledger entries are immutable; create a reversing entry to correct a posting.");
             if (entry.State == EntityState.Deleted)

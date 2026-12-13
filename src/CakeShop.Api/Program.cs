@@ -84,10 +84,12 @@ builder.Services.AddScoped<DemoIdentityAndOrdersSeeder>();
 builder.Services.AddScoped<DemoFinanceReportsSeeder>();
 builder.Services.AddScoped<DemoAssetSeeder>();
 builder.Services.AddScoped<DemoOperationsSeeder>();
+builder.Services.AddScoped<DemoPhaseFiveSeeder>();
 builder.Services.AddScoped<StaffIdentityService>();
 builder.Services.AddScoped<CustomerIdentityService>();
 builder.Services.AddScoped<TenantCreationService>();
 builder.Services.AddScoped<PlatformConsoleService>();
+builder.Services.AddScoped<PlatformSecurityService>();
 builder.Services.AddScoped<TenantPermissionSeeder>();
 builder.Services.AddScoped<PlatformAdminSeeder>();
 builder.Services.AddScoped<BranchScope>();
@@ -142,10 +144,15 @@ builder.Services.AddScoped<INotificationScheduler, HangfireNotificationScheduler
 builder.Services.AddScoped<NotificationDeliveryService>();
 builder.Services.AddScoped<NotificationDeliveryJob>();
 builder.Services.AddScoped<NotificationTemplateSeeder>();
+builder.Services.AddScoped<CakeShop.Infrastructure.Notifications.NotificationAdminService>();
 builder.Services.AddScoped<OrderRiskNotificationService>();
 builder.Services.AddScoped<OrderRiskNotificationJob>();
 builder.Services.AddScoped<CustomerSpecialDateReminderService>();
 builder.Services.AddScoped<CustomerSpecialDateReminderJob>();
+builder.Services.AddScoped<ReviewRequestJob>();
+builder.Services.AddScoped<LowStockAlertJob>();
+builder.Services.AddScoped<OrderAutoCloseJob>();
+builder.Services.AddScoped<AbandonedCartReminderJob>();
 builder.Services.AddScoped<SmtpNotificationSender>();
 builder.Services.AddHttpClient<SendGridNotificationSender>();
 builder.Services.AddScoped<INotificationSender, ConfiguredNotificationSender>();
@@ -219,6 +226,7 @@ if (app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing")
         await scope.ServiceProvider.GetRequiredService<DemoIdentityAndOrdersSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<DemoFinanceReportsSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<DemoOperationsSeeder>().SeedAsync(CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<DemoPhaseFiveSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<PlatformAdminSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<NotificationTemplateSeeder>().SeedAllAsync(CancellationToken.None);
     }
@@ -238,6 +246,18 @@ if (runHangfireWorkers)
 if (runHangfireWorkers)
     app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<CustomerSpecialDateReminderJob>("customer-special-date-reminders",
         job => job.SendAllTenantsAsync(CancellationToken.None), "0 8 * * *", new RecurringJobOptions());
+if (runHangfireWorkers)
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ReviewRequestJob>("review-requests",
+        job => job.SendAllTenantsAsync(CancellationToken.None), "*/15 * * * *", new RecurringJobOptions());
+if (runHangfireWorkers)
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<LowStockAlertJob>("low-stock-alerts",
+        job => job.AlertAllTenantsAsync(CancellationToken.None), "0 * * * *", new RecurringJobOptions());
+if (runHangfireWorkers)
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<OrderAutoCloseJob>("order-auto-close",
+        job => job.CloseAllTenantsAsync(CancellationToken.None), "*/15 * * * *", new RecurringJobOptions());
+if (runHangfireWorkers)
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<AbandonedCartReminderJob>("abandoned-cart-reminders",
+        job => job.SendAllTenantsAsync(CancellationToken.None), "0 * * * *", new RecurringJobOptions());
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
@@ -248,6 +268,11 @@ app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseOutputCache();
 app.UseRateLimiter();
 app.UseAuthorization();
+if (builder.Configuration.GetValue<bool>("Hangfire:DashboardEnabled"))
+    app.UseHangfireDashboard(builder.Configuration["Hangfire:DashboardPath"] ?? "/hangfire", new DashboardOptions
+    {
+        Authorization = [new HangfireDashboardAuthorizationFilter()]
+    });
 if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
