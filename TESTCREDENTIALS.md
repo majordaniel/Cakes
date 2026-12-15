@@ -56,4 +56,6 @@ Credential table format is consumed by `scripts/verify-credentials`; keep each a
 
 The development seed also retains older `demo.*` compatibility identities for existing journeys; the verifier covers the credential rows above. Set `API_BASE_URL` and `Tenancy__InternalApiKey` when using a non-default local API configuration.
 
+Phase 6.3 does not add new login identities. The Super Admin credentials above can manage seeded plans, feature flags, tenant assignments, and tenant overrides from the platform host.
+
 Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/verify-credentials.ps1` (or `scripts/verify-credentials` from Bash) to test every table row against the API.

@@ -2,16 +2,19 @@ using CakeShop.Application.Promotions;
 using CakeShop.Domain.Entities;
 using CakeShop.Domain.Enums;
 using CakeShop.Infrastructure.Persistence;
+using CakeShop.Infrastructure.Plans;
 using Microsoft.EntityFrameworkCore;
 
 namespace CakeShop.Infrastructure.Promotions;
 
-public sealed class PromotionService(AppDbContext db)
+public sealed class PromotionService(AppDbContext db, FeatureFlagService? featureFlags = null)
 {
     public async Task<CouponValidationResponse> EvaluateAsync(string? code, Guid? couponId, Guid? customerId,
         Guid branchId, string fulfilmentType, decimal subtotal, decimal deliveryFee,
         IReadOnlyList<CouponCartLine> lines, CancellationToken ct)
     {
+        if (db.CurrentTenantId is Guid tenantId && featureFlags is not null && (!string.IsNullOrWhiteSpace(code) || couponId.HasValue))
+            await featureFlags.EnsureEnabledAsync(tenantId, "promotions", "Promotions", ct);
         if (string.IsNullOrWhiteSpace(code) && !couponId.HasValue)
             return new(true, null, null, 0m, false);
         var normalized = code?.Trim().ToUpperInvariant();
@@ -80,6 +83,7 @@ public sealed class PromotionService(AppDbContext db)
 
     public async Task<CouponResponse> CreateAsync(CouponRequest request, CancellationToken ct)
     {
+        if (db.CurrentTenantId is Guid tenantId && featureFlags is not null) await featureFlags.EnsureEnabledAsync(tenantId, "promotions", "Promotions", ct);
         Validate(request);
         await ValidateScopesAsync(request.Scopes, ct);
         var coupon = new Coupon();
@@ -92,6 +96,7 @@ public sealed class PromotionService(AppDbContext db)
 
     public async Task<CouponResponse?> UpdateAsync(Guid id, CouponRequest request, CancellationToken ct)
     {
+        if (db.CurrentTenantId is Guid tenantId && featureFlags is not null) await featureFlags.EnsureEnabledAsync(tenantId, "promotions", "Promotions", ct);
         Validate(request);
         await ValidateScopesAsync(request.Scopes, ct);
         var coupon = await db.Coupons.SingleOrDefaultAsync(x => x.Id == id, ct);

@@ -57,6 +57,7 @@ For a host-run API, select `DefaultConnection`, which uses `localhost,1433`. Put
 | `CustomerAuth:ExposeOtpInDevelopment` | Exposes test OTPs only in Development. |
 | `StaffAuthRateLimit:PermitLimit`, `StaffAuthRateLimit:WindowMinutes` | Fixed-window staff login limits. Production defaults to 10 attempts per 5 minutes; Development allows 100 attempts per 5 minutes so the seeded roles can be verified together. |
 | Platform security | Platform users, impersonation sessions and audit logs are stored in `PlatformUserInvites`, `ImpersonationSessions` and append-only `AuditLogs`. Super Admin manages platform users; Platform Support is read-mostly and can start time-boxed tenant-admin impersonation. |
+| Plans and feature flags | Development seeding creates Basic and Pro plans plus platform flags. Effective values resolve as default → plan → tenant override and are cached per tenant. Plan limits cover branches, staff users and products; the platform console manages them at `/platform/plans` and `/platform/feature-flags`. |
 | `Storefront:BaseUrl` | Local customer-facing web origin. |
 
 ## `.env.example` values

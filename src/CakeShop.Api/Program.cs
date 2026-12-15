@@ -32,8 +32,10 @@ using CakeShop.Infrastructure.Finance;
 using CakeShop.Infrastructure.Inventory;
 using CakeShop.Infrastructure.Reports;
 using CakeShop.Infrastructure.Promotions;
+using CakeShop.Infrastructure.Plans;
 using CakeShop.Application.Cms;
 using CakeShop.Infrastructure.Cms;
+using CakeShop.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 var fileStoragePath = builder.Configuration["FileStorage:LocalPath"]
@@ -65,12 +67,6 @@ builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>(name: "databa
 builder.Services.AddMemoryCache();
 builder.Services.AddOutputCache(options => options.AddPolicy("StoreCatalog", policy => policy
     .Expire(TimeSpan.FromMinutes(2)).Tag("catalog").SetVaryByHeader("Host", "X-Tenant-Host")));
-var allowedCorsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
-    .WithOrigins(allowedCorsOrigins)
-    .SetIsOriginAllowedToAllowWildcardSubdomains()
-    .AllowAnyHeader()
-    .AllowAnyMethod()));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -81,6 +77,7 @@ builder.Services.AddScoped<ITenantDomainResolver, TenantDomainResolver>();
 builder.Services.AddScoped<StoreConfigService>();
 builder.Services.AddScoped<DemoTenantSeeder>();
 builder.Services.AddScoped<DemoIdentityAndOrdersSeeder>();
+builder.Services.AddScoped<PlansAndFeatureFlagsSeeder>();
 builder.Services.AddScoped<DemoFinanceReportsSeeder>();
 builder.Services.AddScoped<DemoAssetSeeder>();
 builder.Services.AddScoped<DemoOperationsSeeder>();
@@ -90,6 +87,9 @@ builder.Services.AddScoped<CustomerIdentityService>();
 builder.Services.AddScoped<TenantCreationService>();
 builder.Services.AddScoped<PlatformConsoleService>();
 builder.Services.AddScoped<PlatformSecurityService>();
+builder.Services.AddScoped<FeatureFlagService>();
+builder.Services.AddScoped<PlanLimitService>();
+builder.Services.AddScoped<PlatformPlansService>();
 builder.Services.AddScoped<TenantPermissionSeeder>();
 builder.Services.AddScoped<PlatformAdminSeeder>();
 builder.Services.AddScoped<BranchScope>();
@@ -160,6 +160,7 @@ builder.Services.AddScoped<ISmsNotificationSender, FeatureFlaggedSmsNotification
 builder.Services.AddScoped<IWhatsAppNotificationSender, FeatureFlaggedWhatsAppNotificationSender>();
 builder.Services.AddSingleton<IFileStorage>(new LocalFileStorage(fileStorageRoot));
 builder.Services.AddScoped<FluentValidationActionFilter>();
+builder.Services.AddScoped<UploadValidationFilter>();
 builder.Services.AddValidatorsFromAssemblyContaining<BranchRequestValidator>();
 
 var jwtSigningKey = builder.Configuration["Jwt:SigningKey"];
@@ -182,20 +183,43 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddAuthorization(options => options.AddPolicy("customer", policy => policy.RequireAuthenticatedUser()
     .RequireClaim("user_type", "customer").RequireClaim("tenant_id").RequireClaim("customer_id")));
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
-builder.Services.AddRateLimiter(options => options.AddPolicy("staff-auth", context =>
-    RateLimitPartition.GetFixedWindowLimiter(
-        $"{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}:{context.Request.Host.Host}",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = builder.Configuration.GetValue<int>("StaffAuthRateLimit:PermitLimit"),
-            Window = TimeSpan.FromMinutes(builder.Configuration.GetValue<int>("StaffAuthRateLimit:WindowMinutes")),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        })));
+var rateOptions = builder.Configuration.GetSection("RateLimiting");
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, _) =>
+    {
+        var retry = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) ? retryAfter : TimeSpan.FromSeconds(60);
+        context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retry.TotalSeconds)).ToString();
+        context.HttpContext.Response.ContentType = "application/json";
+        return new ValueTask(context.HttpContext.Response.WriteAsync("{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests. Try again later.\"}"));
+    };
+    AddPolicy(options, "staff-auth", "Login", "StaffAuth");
+    AddPolicy(options, "customer-login", "Login", "CustomerLogin");
+    AddPolicy(options, "otp-request", "OtpRequest", "OtpRequest");
+    AddPolicy(options, "otp-verify", "OtpVerify", "OtpVerify");
+    AddPolicy(options, "password-reset", "PasswordReset", "PasswordReset");
+    AddPolicy(options, "checkout", "Checkout", "Checkout");
+    AddPolicy(options, "tracking", "Tracking", "Tracking");
+
+    void AddPolicy(RateLimiterOptions target, string name, string section, string legacySection)
+    {
+        var sectionValues = rateOptions.GetSection(section);
+        var permit = sectionValues.GetValue<int?>("PermitLimit") ?? rateOptions.GetValue<int>($"{legacySection}:PermitLimit");
+        var minutes = sectionValues.GetValue<int?>("WindowMinutes") ?? rateOptions.GetValue<int>($"{legacySection}:WindowMinutes");
+        target.AddPolicy(name, context => RateLimitPartition.GetFixedWindowLimiter(
+            $"{context.Request.Host.Host}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}:{context.User.FindFirst("sub")?.Value ?? context.Request.Headers["X-Account-Key"].FirstOrDefault() ?? "anonymous"}",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = Math.Max(1, permit), Window = TimeSpan.FromMinutes(Math.Max(1, minutes)), QueueLimit = 0, AutoReplenishment = true }));
+    }
+});
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddControllers(options => options.Filters.AddService<FluentValidationActionFilter>());
+builder.Services.AddControllers(options =>
+{
+    options.Filters.AddService<FluentValidationActionFilter>();
+    options.Filters.AddService<UploadValidationFilter>();
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
 {
@@ -228,6 +252,7 @@ if (app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing")
         await scope.ServiceProvider.GetRequiredService<DemoOperationsSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<DemoPhaseFiveSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<PlatformAdminSeeder>().SeedAsync(CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<PlansAndFeatureFlagsSeeder>().SeedAsync(CancellationToken.None);
         await scope.ServiceProvider.GetRequiredService<NotificationTemplateSeeder>().SeedAllAsync(CancellationToken.None);
     }
 }
@@ -261,8 +286,9 @@ if (runHangfireWorkers)
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseRouting();
-app.UseCors();
+app.UseMiddleware<TenantCorsMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseOutputCache();

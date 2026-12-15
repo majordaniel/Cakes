@@ -26,6 +26,11 @@ public sealed class AppDbContext : DbContext
     public DbSet<TenantDomain> TenantDomains => Set<TenantDomain>();
     public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
     public DbSet<TenantTheme> TenantThemes => Set<TenantTheme>();
+    public DbSet<Plan> Plans => Set<Plan>();
+    public DbSet<TenantPlan> TenantPlans => Set<TenantPlan>();
+    public DbSet<FeatureFlagDefinition> FeatureFlagDefinitions => Set<FeatureFlagDefinition>();
+    public DbSet<PlanFeatureFlag> PlanFeatureFlags => Set<PlanFeatureFlag>();
+    public DbSet<TenantFeatureFlagOverride> TenantFeatureFlagOverrides => Set<TenantFeatureFlagOverride>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
@@ -241,12 +246,19 @@ public sealed class AppDbContext : DbContext
             if (entry.Entity is ITenantEntity tenantEntity)
             {
                 var currentTenantId = _tenantProvider.TenantId;
+                if (_tenantProvider.IsPlatformContext && entry.Entity is TenantPlan or TenantFeatureFlagOverride && tenantEntity.TenantId != Guid.Empty)
+                {
+                    // Platform plan administration writes tenant-owned entitlement rows explicitly by tenant id.
+                }
+                else
+                {
                 if (currentTenantId is null)
                     throw new InvalidOperationException("A tenant context is required to write tenant-owned data.");
                 if (entry.State == EntityState.Added && tenantEntity.TenantId == Guid.Empty)
                     tenantEntity.TenantId = currentTenantId.Value;
                 if (tenantEntity.TenantId != currentTenantId.Value)
                     throw new InvalidOperationException("The entity TenantId does not match the current tenant.");
+                }
             }
             else if (entry.Entity is IOptionalTenantEntity optionalTenantEntity)
             {

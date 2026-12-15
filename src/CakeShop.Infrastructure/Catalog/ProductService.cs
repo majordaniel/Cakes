@@ -4,10 +4,11 @@ using CakeShop.Application.Common;
 using CakeShop.Domain.Entities;
 using CakeShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using CakeShop.Infrastructure.Plans;
 
 namespace CakeShop.Infrastructure.Catalog;
 
-public sealed class ProductService(AppDbContext db, IFileStorage fileStorage)
+public sealed class ProductService(AppDbContext db, IFileStorage fileStorage, PlanLimitService? planLimits = null)
 {
     public async Task<PagedResult<ProductResponse>> GetProductsAsync(CatalogPageQuery request, CancellationToken ct)
     {
@@ -28,6 +29,11 @@ public sealed class ProductService(AppDbContext db, IFileStorage fileStorage)
 
     public async Task<Result<ProductResponse>> CreateProductAsync(ProductRequest request, CancellationToken ct)
     {
+        if (db.CurrentTenantId is Guid tenantId && planLimits is not null)
+        {
+            var limit = await planLimits.CheckAsync(tenantId, "products", ct);
+            if (!limit.Allowed) return Result<ProductResponse>.Failure(limit.Code, limit.Message);
+        }
         var slug = NormalizeSlug(request.Slug);
         var unique = await ValidateUniqueFieldsAsync(slug, request.Sku, null, ct);
         if (unique is not null) return Result<ProductResponse>.Failure(unique.Value.Code, unique.Value.Message);

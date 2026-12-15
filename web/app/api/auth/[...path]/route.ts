@@ -38,6 +38,14 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     : `/api/v1/auth/${kind}/${endpoint.map(encodeURIComponent).join("/")}`;
   const accessToken = request.cookies.get(`${authKind}_access_token`)?.value;
   if (kind === "admin" && !accessToken) return NextResponse.json({ code: "UNAUTHORIZED" }, { status: 401 });
+  const csrfToken = request.cookies.get("csrf_token")?.value;
+  const mutating = !["GET", "HEAD", "OPTIONS"].includes(request.method);
+  const establishingSession = endpoint[0] === "login" || endpoint[0] === "register" || endpoint[0] === "exchange" || endpoint[0] === "refresh";
+  if (mutating && accessToken && !establishingSession) {
+    const origin = request.headers.get("origin");
+    const sameOrigin = !origin || new URL(origin).host === request.nextUrl.host;
+    if (!csrfToken || !sameOrigin) return NextResponse.json({ code: "CSRF_VALIDATION_FAILED" }, { status: 403 });
+  }
   const response = await fetch(`${process.env.API_BASE_URL ?? "http://localhost:5080"}${apiPath}${request.nextUrl.search}`, {
     method: request.method,
     headers: {
@@ -45,6 +53,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
       "X-Tenant-Host": host,
       ...(process.env.INTERNAL_API_KEY ? { "X-Internal-Api-Key": process.env.INTERNAL_API_KEY } : {}),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
     },
     body,
     cache: "no-store",
@@ -67,10 +76,11 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
       result.cookies.set(cookieNames[kind][1], session.refreshToken, { ...options, maxAge: 60 * 60 * 24 * 30 });
       result.headers.set("content-type", "application/json");
       result.headers.set("x-session-established", "true");
+      result.cookies.set("csrf_token", crypto.randomUUID(), { httpOnly: false, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 60 * 60 * 24 * 30 });
     }
   }
   if (kind !== "admin" && endpoint[0] === "logout" && response.ok) {
-    result.cookies.delete(cookieNames[kind][0]); result.cookies.delete(cookieNames[kind][1]);
+    result.cookies.delete(cookieNames[kind][0]); result.cookies.delete(cookieNames[kind][1]); result.cookies.delete("csrf_token");
   }
   return result;
 }

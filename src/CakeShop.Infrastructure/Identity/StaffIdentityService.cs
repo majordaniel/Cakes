@@ -143,8 +143,8 @@ public sealed class StaffIdentityService(
         if (user.UserType == UserType.Platform)
             return user.PlatformRole switch
             {
-                "SuperAdmin" => ["platform.dashboard.view", "platform.tenants.view", "platform.tenants.create", "platform.tenants.update", "platform.tenants.status", "platform.domains.view", "platform.domains.manage", "platform.users.view", "platform.users.manage", "platform.impersonation.start", "platform.audit.view"],
-                "Support" => ["platform.dashboard.view", "platform.tenants.view", "platform.domains.view", "platform.impersonation.start", "platform.audit.view"],
+                "SuperAdmin" => ["platform.dashboard.view", "platform.tenants.view", "platform.tenants.create", "platform.tenants.update", "platform.tenants.status", "platform.domains.view", "platform.domains.manage", "platform.users.view", "platform.users.manage", "platform.impersonation.start", "platform.audit.view", "platform.plans.view", "platform.plans.manage", "platform.flags.view", "platform.flags.manage"],
+                "Support" => ["platform.dashboard.view", "platform.tenants.view", "platform.domains.view", "platform.impersonation.start", "platform.audit.view", "platform.plans.view", "platform.flags.view"],
                 _ => []
             };
         return await (from userRole in db.UserRoles.AsNoTracking()

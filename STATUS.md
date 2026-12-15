@@ -2,6 +2,15 @@
 
 Last updated: 2026-11-29
 
+## Phase 6.3 plans and feature flags (2026-12-14)
+
+**Status: Implemented; final full-suite verification in progress.**
+
+- Added Basic/Pro plans, tenant assignments, platform-defined flags, plan values, tenant overrides, cached effective resolution, and invalidation.
+- Added platform API and console screens at `/platform/plans` and `/platform/feature-flags`.
+- Enforced guest checkout, reviews, promotions, branch limits, and product limits in services; errors include upgrade guidance.
+- Added migration, idempotent seed, focused resolver/limit tests, and Phase 6.3 configuration/audit documentation.
+
 ## Phase 4b local environment and demo tenants â€” section 7 (2026-11-20)
 
 **Status: Implemented and verified.**

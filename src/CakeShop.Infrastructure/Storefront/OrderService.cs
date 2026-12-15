@@ -15,12 +15,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Data;
 using CakeShop.Infrastructure.Promotions;
+using CakeShop.Infrastructure.Plans;
 
 namespace CakeShop.Infrastructure.Storefront;
 
 public sealed class OrderService(AppDbContext db, CartService carts, StorefrontCatalogService catalog,
     StorefrontBranchService branches, AvailabilityService availability, IConfiguration configuration, INotificationQueue? notifications = null,
-    BranchScope? branchScope = null, PromotionService? promotions = null)
+    BranchScope? branchScope = null, PromotionService? promotions = null, FeatureFlagService? featureFlags = null)
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> CouponLocks = new();
@@ -620,7 +621,9 @@ public sealed class OrderService(AppDbContext db, CartService carts, StorefrontC
     }
 
     private async Task<bool> GuestCheckoutEnabledAsync(CancellationToken ct) =>
-        bool.TryParse(await db.TenantSettings.Where(x => x.Key == "AllowGuestCheckout").Select(x => x.Value).FirstOrDefaultAsync(ct), out var enabled) && enabled;
+        db.CurrentTenantId is Guid tenantId && featureFlags is not null
+            ? await featureFlags.IsEnabledAsync(tenantId, "guest-checkout", ct)
+            : bool.TryParse(await db.TenantSettings.Where(x => x.Key == "AllowGuestCheckout").Select(x => x.Value).FirstOrDefaultAsync(ct), out var enabled) && enabled;
 
     private async Task<bool> IsBeforeCancellationCutoffAsync(Order order, CancellationToken ct)
     {

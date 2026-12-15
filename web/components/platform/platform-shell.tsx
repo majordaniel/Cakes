@@ -13,8 +13,10 @@ const actualNavigation = [
   { href: "/platform/users", label: "Platform users", permission: "platform.users.view" },
   { href: "/platform/impersonation", label: "Impersonation", permission: "platform.impersonation.start" },
   { href: "/platform/audit-logs", label: "Audit logs", permission: "platform.audit.view" },
+  { href: "/platform/plans", label: "Plans", permission: "platform.plans.view" },
+  { href: "/platform/feature-flags", label: "Feature flags", permission: "platform.flags.view" },
 ];
-const futureNavigation = ["Plans & feature flags", "System health", "Settings"];
+const futureNavigation = ["System health", "Settings"];
 
 export function PlatformShell({ children, isLogin }: { children: ReactNode; isLogin: boolean }) {
   const pathname = usePathname();

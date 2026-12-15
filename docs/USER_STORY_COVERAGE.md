@@ -141,6 +141,18 @@ Final clean-state verification on 2026-11-28 started from `docker compose down -
 
 ## Executed results
 
+## Phase 6.3 entitlement coverage (2026-12-14)
+
+| Area | Evidence | Status |
+| --- | --- | --- |
+| Plan and flag persistence | `PlansAndFeatureFlags` migration and idempotent development seed | Pass |
+| Default → plan → tenant override resolution | `FeatureFlagServiceTests` | Pass |
+| Tenant isolation and cache invalidation | `FeatureFlagServiceTests` | Pass |
+| API feature enforcement | Guest checkout, reviews, promotions service guards | Implemented; full endpoint regression pending |
+| Branch/product limits | `PlanLimitService` and focused limit test | Pass |
+| Tenant staff-user limits | Service supports `staff-users`; no tenant staff-invite endpoint exists in the current phase baseline | Not applicable in current module |
+| Platform console | `/platform/plans`, `/platform/feature-flags` | Implemented; browser verification pending |
+
 - `docker compose down -v` followed by `scripts/dev-up.ps1`: passed on 2026-11-28; SQL health, migrations, API seed, API health and Next.js startup completed.
 - `scripts/verify-credentials.ps1`: passed on 2026-11-28; 36 of 36 master, XYZ and ABC credential logins.
 - `dotnet build -warnaserror`: passed on 2026-11-28, 0 warnings and 0 errors.

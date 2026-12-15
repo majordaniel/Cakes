@@ -53,6 +53,10 @@ export type CreatedPlatformTenant = {
 };
 
 export type UpdatePlatformTenant = Pick<PlatformTenant, "name" | "timeZone" | "currency">;
+export type PlatformPlan = { id: string; name: string; description: string | null; maxBranches: number; maxStaffUsers: number; maxProducts: number; featureSetJson: string; status: string };
+export type PlatformFeatureFlag = { id: string; code: string; name: string; description: string | null; defaultValue: boolean; isActive: boolean };
+export type TenantPlan = { tenantId: string; planId: string | null; planName: string | null; status: string | null };
+export type TenantFlagOverride = { tenantId: string; featureFlagDefinitionId: string; code: string; isEnabled: boolean; reason: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/platform/${path}`, {
@@ -85,4 +89,14 @@ export const platformApi = {
   endImpersonation: (sessionId: string) => request<void>(`security/impersonation/${encodeURIComponent(sessionId)}/end`, { method: "POST" }),
   auditLogs: (query = "") => request<AuditLogPage>(`security/audit-logs${query ? `?${query}` : ""}`),
   auditExportUrl: () => "/api/platform/security/audit-logs/export",
+  plans: () => request<PlatformPlan[]>("plans"),
+  savePlan: (body: Omit<PlatformPlan, "id">) => request<PlatformPlan>("plans", { method: "POST", body: JSON.stringify(body) }),
+  updatePlan: (id: string, body: Omit<PlatformPlan, "id">) => request<PlatformPlan>(`plans/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+  featureFlags: () => request<PlatformFeatureFlag[]>("plans/flags"),
+  saveFeatureFlag: (body: Omit<PlatformFeatureFlag, "id">) => request<PlatformFeatureFlag>("plans/flags", { method: "POST", body: JSON.stringify(body) }),
+  setPlanFlag: (planId: string, flagId: string, isEnabled: boolean) => request<void>(`plans/${encodeURIComponent(planId)}/flags/${encodeURIComponent(flagId)}`, { method: "PUT", body: JSON.stringify({ isEnabled }) }),
+  tenantPlan: (tenantId: string) => request<TenantPlan>(`plans/tenants/${encodeURIComponent(tenantId)}`),
+  assignTenantPlan: (tenantId: string, planId: string) => request<TenantPlan>(`plans/tenants/${encodeURIComponent(tenantId)}`, { method: "PUT", body: JSON.stringify({ planId }) }),
+  tenantOverrides: (tenantId: string) => request<TenantFlagOverride[]>(`plans/tenants/${encodeURIComponent(tenantId)}/overrides`),
+  setTenantOverride: (tenantId: string, flagId: string, isEnabled: boolean, reason: string) => request<TenantFlagOverride>(`plans/tenants/${encodeURIComponent(tenantId)}/overrides/${encodeURIComponent(flagId)}`, { method: "PUT", body: JSON.stringify({ isEnabled, reason }) }),
 };

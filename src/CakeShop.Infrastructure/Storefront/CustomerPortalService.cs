@@ -10,6 +10,7 @@ using CakeShop.Infrastructure.Persistence;
 using CakeShop.Infrastructure;
 using CakeShop.Infrastructure.BusinessSetup;
 using CakeShop.Infrastructure.Finance;
+using CakeShop.Infrastructure.Plans;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -20,7 +21,7 @@ public sealed class CustomerPortalService(AppDbContext db,
     IPasswordHasher<CustomerAccount> passwordHasher, INotificationQueue? notifications = null,
     ISmsNotificationSender? smsNotifications = null, IConfiguration? configuration = null,
     BranchScope? branchScope = null, RefundService? refunds = null, PaymentsService? payments = null,
-    ProductionService? production = null, IFileStorage? fileStorage = null)
+    ProductionService? production = null, IFileStorage? fileStorage = null, FeatureFlagService? featureFlags = null)
 {
     public async Task<CustomerPortalResult<CustomerProfileResponse>> GetProfileAsync(Guid customerId, CancellationToken ct)
     {
@@ -292,6 +293,8 @@ public sealed class CustomerPortalService(AppDbContext db,
 
     public async Task<CustomerPortalResult<CustomerReviewResponse>> CreateReviewAsync(Guid customerId, CustomerReviewRequest request, CancellationToken ct)
     {
+        if (db.CurrentTenantId is Guid tenantId && featureFlags is not null && !await featureFlags.IsEnabledAsync(tenantId, "reviews", ct))
+            return Fail<CustomerReviewResponse>("FEATURE_NOT_AVAILABLE", "Customer reviews are not included in this tenant's plan.");
         if (!await OwnsMembershipAsync(customerId, ct)) return Fail<CustomerReviewResponse>("CUSTOMER_NOT_FOUND", "Customer membership not found.");
         var order = await db.Orders.SingleOrDefaultAsync(x => x.Id == request.OrderId && x.CustomerId == customerId, ct);
         if (order is null) return Fail<CustomerReviewResponse>("ORDER_NOT_FOUND", "Order not found.");

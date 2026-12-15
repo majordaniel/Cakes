@@ -3,6 +3,7 @@ using CakeShop.Application.Auth;
 using CakeShop.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CakeShop.Api.Controllers;
 
@@ -15,13 +16,16 @@ public sealed class CustomerAuthController(CustomerIdentityService service) : Co
         ToResult(await service.RegisterAsync(request, ct));
 
     [HttpPost("login")]
+    [EnableRateLimiting("customer-login")]
     public async Task<IActionResult> Login(CustomerLoginRequest request, CancellationToken ct) =>
         ToResult(await service.LoginAsync(request, ct));
 
     [HttpPost("otp")]
+    [EnableRateLimiting("otp-request")]
     public async Task<CustomerIdentityResponse> RequestOtp(CustomerOtpRequest request, CancellationToken ct) => await service.RequestOtpAsync(request, ct);
 
     [HttpPost("verify")]
+    [EnableRateLimiting("otp-verify")]
     public async Task<IActionResult> Verify(CustomerVerifyRequest request, CancellationToken ct) =>
         await service.VerifyAsync(request, ct) ? Ok(new { message = "Verified." }) : BadRequest(new { code = "INVALID_OR_EXPIRED_CODE" });
 
@@ -33,6 +37,7 @@ public sealed class CustomerAuthController(CustomerIdentityService service) : Co
         await service.LogoutAsync(request.RefreshToken, ct) ? NoContent() : NotFound();
 
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("password-reset")]
     public async Task<IActionResult> ForgotPassword(CustomerForgotPasswordRequest request, CancellationToken ct)
     {
         await service.ForgotPasswordAsync(request, ct);
@@ -40,6 +45,7 @@ public sealed class CustomerAuthController(CustomerIdentityService service) : Co
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting("password-reset")]
     public async Task<IActionResult> ResetPassword(CustomerResetPasswordRequest request, CancellationToken ct) =>
         await service.ResetPasswordAsync(request, ct) ? NoContent() : BadRequest(new { code = "INVALID_OR_EXPIRED_CODE" });
 

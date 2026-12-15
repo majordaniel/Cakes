@@ -4,6 +4,7 @@ using CakeShop.Domain.Enums;
 using CakeShop.Infrastructure.Storefront;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CakeShop.Api.Controllers.Store;
 
@@ -13,6 +14,7 @@ namespace CakeShop.Api.Controllers.Store;
 public sealed class StoreCheckoutController(OrderService orders) : ControllerBase
 {
     [HttpPost]
+    [EnableRateLimiting("checkout")]
     public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request, CancellationToken ct)
     {
         if (!TryCustomer(out var customerId, out var error)) return Unauthorized(new { code = "LOGIN_REQUIRED", message = error });

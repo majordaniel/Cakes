@@ -4,10 +4,11 @@ using CakeShop.Domain.Entities;
 using CakeShop.Domain.Enums;
 using CakeShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using CakeShop.Infrastructure.Plans;
 
 namespace CakeShop.Infrastructure.BusinessSetup;
 
-public sealed class BranchService(AppDbContext db, BranchScope scope)
+public sealed class BranchService(AppDbContext db, BranchScope scope, PlanLimitService? planLimits = null)
 {
     public async Task<PagedResult<BranchResponse>> GetBranchesAsync(PageQuery page, CancellationToken ct)
     {
@@ -26,6 +27,11 @@ public sealed class BranchService(AppDbContext db, BranchScope scope)
 
     public async Task<Result<BranchResponse>> CreateBranchAsync(BranchRequest request, CancellationToken ct)
     {
+        if (db.CurrentTenantId is Guid tenantId && planLimits is not null)
+        {
+            var limit = await planLimits.CheckAsync(tenantId, "branches", ct);
+            if (!limit.Allowed) return Result<BranchResponse>.Failure(limit.Code, limit.Message);
+        }
         var code = request.Code.Trim().ToUpperInvariant();
         if (await db.Branches.AnyAsync(branch => branch.Code == code, ct))
             return Result<BranchResponse>.Failure("BRANCH_CODE_EXISTS", "A branch with this code already exists.");
