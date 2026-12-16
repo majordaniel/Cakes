@@ -14,6 +14,7 @@ using CakeShop.Infrastructure.BusinessSetup;
 using CakeShop.Infrastructure.Persistence;
 using CakeShop.Infrastructure.Finance;
 using CakeShop.Infrastructure.Storefront;
+using CakeShop.Infrastructure.Plans;
 using CakeShop.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +23,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CakeShop.Infrastructure;
 
 public sealed class PaymentsService(AppDbContext db, IEnumerable<IPaymentGateway> gateways, IFileStorage files,
-    OrderService orders, BranchScope branchScope, IConfiguration configuration, ICurrentUser? currentUser = null, INotificationQueue? notifications = null)
+    OrderService orders, BranchScope branchScope, IConfiguration configuration, ICurrentUser? currentUser = null,
+    INotificationQueue? notifications = null, FeatureFlagService? featureFlags = null)
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> WalletLocks = new();
@@ -979,9 +981,13 @@ public sealed class PaymentsService(AppDbContext db, IEnumerable<IPaymentGateway
             IssuedAtUtc = DateTime.UtcNow });
     }
 
-    private async Task<bool> IsWalletEnabledAsync(CancellationToken ct) =>
-        bool.TryParse(await db.TenantSettings.AsNoTracking().Where(x => x.Key == "StoreCreditEnabled")
+    private async Task<bool> IsWalletEnabledAsync(CancellationToken ct)
+    {
+        if (db.CurrentTenantId is Guid tenantId && featureFlags is not null)
+            return await featureFlags.IsEnabledAsync(tenantId, "store-credit", ct);
+        return bool.TryParse(await db.TenantSettings.AsNoTracking().Where(x => x.Key == "StoreCreditEnabled")
             .Select(x => x.Value).FirstOrDefaultAsync(ct), out var enabled) && enabled;
+    }
 
     private async Task<bool> IsWalletOrPaymentMethodEnabledAsync(string key, bool defaultValue, CancellationToken ct)
     {

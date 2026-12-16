@@ -55,6 +55,19 @@ public sealed class PlatformPlansService(AppDbContext db, FeatureFlagService fea
         return new(planId, flagId, value.IsEnabled);
     }
 
+    public async Task<IReadOnlyList<PlanFeatureFlagValueResponse>> GetPlanFlagsAsync(Guid planId, CancellationToken ct)
+    {
+        if (!await db.Plans.AnyAsync(x => x.Id == planId, ct)) throw new KeyNotFoundException("Plan not found.");
+        return await (from flag in db.FeatureFlagDefinitions.AsNoTracking()
+                      join value in db.PlanFeatureFlags.AsNoTracking().Where(x => x.PlanId == planId)
+                          on flag.Id equals value.FeatureFlagDefinitionId into values
+                      from value in values.DefaultIfEmpty()
+                      where flag.IsActive
+                      orderby flag.Code
+                      select new PlanFeatureFlagValueResponse(planId, flag.Id, flag.Code,
+                          value != null ? value.IsEnabled : flag.DefaultValue)).ToListAsync(ct);
+    }
+
     public async Task<TenantPlanResponse> GetTenantPlanAsync(Guid tenantId, CancellationToken ct) =>
         await (from assignment in db.TenantPlans.IgnoreQueryFilters().AsNoTracking()
                join plan in db.Plans.AsNoTracking() on assignment.PlanId equals plan.Id

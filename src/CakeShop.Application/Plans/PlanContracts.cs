@@ -13,6 +13,8 @@ public sealed record FeatureFlagRequest(string Code, string Name, string? Descri
 
 public sealed record PlanFeatureFlagResponse(Guid PlanId, Guid FeatureFlagDefinitionId, bool IsEnabled);
 
+public sealed record PlanFeatureFlagValueResponse(Guid PlanId, Guid FeatureFlagDefinitionId, string Code, bool IsEnabled);
+
 public sealed record PlanFeatureFlagRequest(bool IsEnabled);
 
 public sealed record TenantPlanResponse(Guid TenantId, Guid? PlanId, string? PlanName, string? Status);

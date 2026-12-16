@@ -55,6 +55,7 @@ export type CreatedPlatformTenant = {
 export type UpdatePlatformTenant = Pick<PlatformTenant, "name" | "timeZone" | "currency">;
 export type PlatformPlan = { id: string; name: string; description: string | null; maxBranches: number; maxStaffUsers: number; maxProducts: number; featureSetJson: string; status: string };
 export type PlatformFeatureFlag = { id: string; code: string; name: string; description: string | null; defaultValue: boolean; isActive: boolean };
+export type PlanFeatureFlagValue = { planId: string; featureFlagDefinitionId: string; code: string; isEnabled: boolean };
 export type TenantPlan = { tenantId: string; planId: string | null; planName: string | null; status: string | null };
 export type TenantFlagOverride = { tenantId: string; featureFlagDefinitionId: string; code: string; isEnabled: boolean; reason: string | null };
 
@@ -95,6 +96,7 @@ export const platformApi = {
   featureFlags: () => request<PlatformFeatureFlag[]>("plans/flags"),
   saveFeatureFlag: (body: Omit<PlatformFeatureFlag, "id">) => request<PlatformFeatureFlag>("plans/flags", { method: "POST", body: JSON.stringify(body) }),
   setPlanFlag: (planId: string, flagId: string, isEnabled: boolean) => request<void>(`plans/${encodeURIComponent(planId)}/flags/${encodeURIComponent(flagId)}`, { method: "PUT", body: JSON.stringify({ isEnabled }) }),
+  planFlags: (planId: string) => request<PlanFeatureFlagValue[]>(`plans/${encodeURIComponent(planId)}/flags`),
   tenantPlan: (tenantId: string) => request<TenantPlan>(`plans/tenants/${encodeURIComponent(tenantId)}`),
   assignTenantPlan: (tenantId: string, planId: string) => request<TenantPlan>(`plans/tenants/${encodeURIComponent(tenantId)}`, { method: "PUT", body: JSON.stringify({ planId }) }),
   tenantOverrides: (tenantId: string) => request<TenantFlagOverride[]>(`plans/tenants/${encodeURIComponent(tenantId)}/overrides`),

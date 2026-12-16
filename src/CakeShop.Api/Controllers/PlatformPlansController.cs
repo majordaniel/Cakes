@@ -15,7 +15,11 @@ public sealed class PlatformPlansController(PlatformPlansService plans) : Contro
 
     [HttpPost]
     [HasPermission("platform.plans.manage")]
-    public async Task<ActionResult<PlanResponse>> CreatePlan(PlanRequest request, CancellationToken ct) => Ok(await plans.SavePlanAsync(null, request, ct));
+    public async Task<ActionResult<PlanResponse>> CreatePlan(PlanRequest request, CancellationToken ct)
+    {
+        var result = await plans.SavePlanAsync(null, request, ct);
+        return CreatedAtAction(nameof(ListPlans), result);
+    }
 
     [HttpPut("{planId:guid}")]
     [HasPermission("platform.plans.manage")]
@@ -39,6 +43,11 @@ public sealed class PlatformPlansController(PlatformPlansService plans) : Contro
     [HasPermission("platform.flags.manage")]
     public async Task<ActionResult<PlanFeatureFlagResponse>> SetPlanFlag(Guid planId, Guid flagId, PlanFeatureFlagRequest request, CancellationToken ct) =>
         await Execute(() => plans.SetPlanFlagAsync(planId, flagId, request, ct));
+
+    [HttpGet("{planId:guid}/flags")]
+    [HasPermission("platform.flags.view")]
+    public async Task<ActionResult<IReadOnlyList<PlanFeatureFlagValueResponse>>> GetPlanFlags(Guid planId, CancellationToken ct) =>
+        await Execute(() => plans.GetPlanFlagsAsync(planId, ct));
 
     [HttpGet("tenants/{tenantId:guid}")]
     [HasPermission("platform.plans.view")]
