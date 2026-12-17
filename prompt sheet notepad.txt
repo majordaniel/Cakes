@@ -59,8 +59,13 @@ check all those items seeded and confirm I can also perform the necessary CRUD a
 
 ----------------------------------
 continue from the last session
-read through these documents to understand the project to phase 5 before executing further
+read through these documents to understand the project to phase 6.2 before executing further
 STATUS.md, PRD.md, SPEC.md, IMPLEMENTATION_PROMPTS.md, USER_STORY_COVERAGE.md, ensure the credentials in the TESTCREDENTIALS.md as expected for test can login successfully into their various hosts as on the TESTCREDENTIALS.md document across all roles.  run/start up the app frontend to backend after all.
 
 
-
+-----------------------------------------------
+the signout button should show only visibly when a user across all roles is logged in, 
+the signout button should not show when a user is not logged to the app in any role at all, 
+ run/start up the app frontend to backend after all.
+ 
+ 

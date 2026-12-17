@@ -30,14 +30,15 @@ const adminMenu: { label: string; permission?: string; any?: string[] }[] = [
   { label: "Categories", permission: "catalog.manage" }, { label: "Products", permission: "catalog.view" },
   { label: "Coupons", permission: "promotions.manage" }, { label: "Storefront content", permission: "cms.manage" },
   { label: "Inventory", any: ["inventory.view", "inventory.manage"] },
-  { label: "Customers", permission: "customers.view" }, { label: "Team & roles", permission: "staff.manage" },
-  { label: "Customer care", permission: "customers.view" }, { label: "Reviews", permission: "reviews.view" },
+  { label: "Customers", permission: "customers.view" }, { label: "Customer care", permission: "customers.view" },
+  { label: "Reviews", permission: "reviews.view" },
   { label: "Notifications", any: ["notifications.view", "notifications.manage", "notifications.preferences"] },
+  { label: "Team & roles", permission: "staff.manage" },
   { label: "Settings", permission: "tenant.settings.view" },
 ];
 const expectedMenuByRole: Record<string, string[]> = {
   "Business Owner": adminMenu.map(item => item.label),
-  "Finance Manager": ["Overview", "Orders", "Payments", "Refunds", "Expenses", "Cash-up", "Ledger", "Reconciliation", "Tax summary", "Outstanding balances", "Period close", "Reports", "Products", "Customers"],
+  "Finance Manager": ["Overview", "Orders", "Payments", "Refunds", "Expenses", "Cash-up", "Ledger", "Reconciliation", "Tax summary", "Outstanding balances", "Period close", "Reports", "Products", "Inventory", "Customers", "Customer care", "Notifications"],
   "Branch Manager 1 (branch 1)": ["Overview", "Orders", "Assisted Order Entry", "Payments", "Refunds", "Expenses", "Cash-up", "Ledger", "Tax summary", "Outstanding balances", "Reports", "Customer requests", "Production", "Collection", "Logistics", "Products", "Customers", "Team & roles"],
   "Branch Manager 2 (branch 2)": ["Overview", "Orders", "Assisted Order Entry", "Payments", "Refunds", "Expenses", "Cash-up", "Ledger", "Tax summary", "Outstanding balances", "Reports", "Customer requests", "Production", "Collection", "Logistics", "Products", "Customers", "Team & roles"],
   "Customer Service": ["Overview", "Orders", "Assisted Order Entry", "Payments", "Refunds", "Reports", "Customer requests", "Production", "Collection", "Logistics", "Products", "Customers"],

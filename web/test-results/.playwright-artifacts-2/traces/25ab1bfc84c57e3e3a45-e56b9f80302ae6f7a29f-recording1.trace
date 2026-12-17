@@ -1,1 +1,0 @@
-{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.64.1","options":{},"platform":"win32","wallTime":1797428320133,"monotonicTime":288889.023,"sdkLanguage":"javascript","title":"checkout.spec.ts:3 › visitor adds a product, registers inline, pays with the fake gateway, and sees success"}
