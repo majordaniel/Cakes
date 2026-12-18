@@ -88,6 +88,7 @@ test.describe("seeded role walkthroughs", () => {
         return;
       }
       if (row.host === "localhost") {
+        await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
         const nav = page.getByRole("navigation", { name: "Platform navigation" });
         await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible();
         await expect(nav.getByRole("link", { name: "Tenants" })).toBeVisible();
@@ -96,6 +97,7 @@ test.describe("seeded role walkthroughs", () => {
         if (row.role === "Platform Support") await expect(page.getByRole("button", { name: "Create tenant" })).toHaveCount(0);
         return;
       }
+      await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
       const session = await page.evaluate(async () => fetch("/api/auth/admin/session").then(response => response.json() as Promise<{ permissions: string[] }>));
       const nav = page.getByRole("navigation", { name: "Admin navigation" });
       const actual = (await nav.getByRole("link").allTextContents()).map(label => label.trim());
@@ -122,4 +124,15 @@ test.describe("seeded role walkthroughs", () => {
       }
     });
   }
+});
+
+test("unauthenticated entry screens do not show sign out", async ({ page }) => {
+  await page.goto("http://localhost:3000/", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+
+  await page.goto("http://xyz.localhost:3000/admin/login", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+
+  await page.goto("http://xyz.localhost:3000/login", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
 });

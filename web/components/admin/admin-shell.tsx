@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Can, CanAny } from "@/components/admin/can";
+import { SessionSignOutButton } from "@/components/auth/session-sign-out-button";
 
 const links: ({ label: string; href: string; permission: string; permissions?: never } | { label: string; href: string; permission?: never; permissions: string[] })[] = [
   { label: "Overview", href: "/admin", permission: "orders.view" },
@@ -39,13 +40,19 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     <aside className="admin-sidebar border-b border-border bg-card md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-b-0 md:border-r">
       <div className="flex items-center justify-between gap-3 px-4 py-4 md:block md:px-5 md:pb-5 md:pt-7">
         <Link href="/admin" className="flex items-center gap-3 text-lg font-semibold"><span className="grid h-10 w-10 place-items-center rounded-xl bg-secondary font-serif text-lg text-primary">C</span><span className="font-serif">CakeShop <span className="font-sans text-xs font-medium text-muted-foreground">Workspace</span></span></Link>
-        <Link href="/" className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-semibold text-muted-foreground hover:text-primary md:hidden">View shop</Link>
+        <div className="flex items-center gap-2">
+          <Link href="/" className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-semibold text-muted-foreground hover:text-primary md:hidden">View shop</Link>
+          <SessionSignOutButton sessionPath="/api/auth/admin/session" logoutPath="/api/auth/staff/logout" redirectPath="/admin/login" className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-semibold text-muted-foreground hover:text-primary md:hidden" />
+        </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:mt-3 md:grid md:overflow-visible md:px-3 md:pb-0" aria-label="Admin navigation">
         {links.map(link => link.permission ? <Can key={link.href} permission={link.permission}><Link href={link.href} className="min-h-10 shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-primary md:w-full">{link.label}</Link></Can> : <CanAny key={link.href} permissions={link.permissions!}><Link href={link.href} className="min-h-10 shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-primary md:w-full">{link.label}</Link></CanAny>)}
         <Can permission="tenant.settings.view"><Link href="/admin/settings" className="min-h-10 shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-primary md:w-full">Settings</Link></Can>
       </nav>
-      <p className="hidden px-5 py-6 text-xs leading-5 text-muted-foreground md:block">Your workspace is tailored to your role and assigned permissions.</p>
+      <div className="hidden items-center justify-between gap-3 px-5 py-6 md:flex">
+        <p className="text-xs leading-5 text-muted-foreground">Your workspace is tailored to your role and assigned permissions.</p>
+        <SessionSignOutButton sessionPath="/api/auth/admin/session" logoutPath="/api/auth/staff/logout" redirectPath="/admin/login" className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-primary" />
+      </div>
     </aside>
     <div className="min-w-0"><header className="hidden h-[4.5rem] items-center justify-between border-b border-border bg-background/90 px-6 backdrop-blur md:flex lg:px-8"><span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Business workspace</span><Link className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium hover:border-primary hover:text-primary" href="/">View shop</Link></header><main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">{children}</main></div>
   </div>;

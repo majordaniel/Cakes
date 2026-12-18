@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { usePlatformPermissions } from "@/lib/platform/use-platform-permissions";
 import { ImpersonationBanner } from "@/components/platform/impersonation-banner";
+import { SessionSignOutButton } from "@/components/auth/session-sign-out-button";
 
 const actualNavigation = [
   { href: "/platform", label: "Dashboard", permission: "platform.dashboard.view" },
@@ -20,18 +21,12 @@ const futureNavigation = ["System health", "Settings"];
 
 export function PlatformShell({ children, isLogin }: { children: ReactNode; isLogin: boolean }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { permissions } = usePlatformPermissions();
-
-  async function signOut() {
-    await fetch("/api/auth/staff/logout", { method: "POST" });
-    router.replace("/");
-  }
 
   return <div className="min-h-screen bg-background">
     <header className="flex min-h-[4.5rem] items-center justify-between border-b border-border bg-card px-4 sm:px-7">
       <Link href="/platform" className="flex items-center gap-3 font-semibold tracking-tight"><span className="grid h-10 w-10 place-items-center rounded-xl bg-secondary font-serif text-lg text-primary">C</span><span className="font-serif text-lg">CakeShop <span className="font-sans text-xs font-medium text-muted-foreground">Platform</span></span></Link>
-      {!isLogin && <button onClick={signOut} className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium hover:bg-secondary">Sign out</button>}
+      {!isLogin && <SessionSignOutButton sessionPath="/api/auth/admin/session" logoutPath="/api/auth/staff/logout" redirectPath="/" className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium hover:bg-secondary" />}
     </header>
     {isLogin ? <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-7xl items-center justify-center px-4 py-10">{children}</main> : <><ImpersonationBanner /><div className="mx-auto grid max-w-[1500px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:px-8 lg:py-8">
       <aside className="h-fit rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-soft)] lg:sticky lg:top-6">

@@ -15,8 +15,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
       const claims = payload ? JSON.parse(Buffer.from(payload.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8")) as Record<string, unknown> : {};
       const value = claims.permission ?? claims.permissions;
       const permissions = Array.isArray(value) ? value.map(String) : typeof value === "string" ? [value] : [];
-      return NextResponse.json({ permissions, impersonating: Boolean(claims.impersonation), impersonatedUserId: claims.impersonated_user_id ?? null, impersonationSessionId: claims.impersonation_session_id ?? null, realUserId: claims.real_user_id ?? null }, { headers: { "cache-control": "no-store" } });
-    } catch { return NextResponse.json({ permissions: [] }, { headers: { "cache-control": "no-store" } }); }
+      return NextResponse.json({ authenticated: Boolean(token), permissions, impersonating: Boolean(claims.impersonation), impersonatedUserId: claims.impersonated_user_id ?? null, impersonationSessionId: claims.impersonation_session_id ?? null, realUserId: claims.real_user_id ?? null }, { headers: { "cache-control": "no-store" } });
+    } catch { return NextResponse.json({ authenticated: Boolean(token), permissions: [] }, { headers: { "cache-control": "no-store" } }); }
   }
   if (kind === "admin" && (!endpoint.length || endpoint.some(segment => segment === ".." || segment.includes("\\"))))
     return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
